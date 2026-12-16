@@ -53,10 +53,10 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
+        <!-- Portée compile : PGobject sert à la conversion JSONB (shared.jdbc uniquement) -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
         </dependency>
 
         <!-- MongoDB (vues de lecture reconstructibles) -->

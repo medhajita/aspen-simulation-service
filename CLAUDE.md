@@ -35,7 +35,8 @@ Monolithe modulaire. Modules : `scenario`, `simulation`, `engine`, `decision`, `
 - Dans un module, reprendre les conventions de l'équipe : `controllers`, `dtos` (`request`, `response`), `entities`, `repository`, `mapper`, `services`, `providers`, enums partagés dans `shared`.
 - Le module `engine` est du Java pur : aucune dépendance Spring, aucun accès base de données. Signature de référence :
   `EtatSimulation avancerUnJour(EtatSimulation etat, ContenuScenario scenario, List<Decision> decisions, long graine)`.
-- Le moteur expose aussi `decisionsPossibles(etat)` en lecture seule (utilisé pour les suggestions).
+- Le moteur expose aussi `decisionsPossibles(etat, scenario)` en lecture seule (utilisé pour les suggestions ; le scénario porte les modèles de décision).
+- Règles du moteur non fixées ici (unités, effets chiffrés, aléas, score) : voir `docs/moteur.md`.
 - Les règles de dépendance entre modules sont vérifiées par ArchUnit (le test fait échouer la CI).
  
 ## 5. Règles du moteur (figées)

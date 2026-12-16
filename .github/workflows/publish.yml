@@ -44,11 +44,11 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          # Lit le commit extrait (celui validé par la CI), pas le contexte workflow_run.
-          context: git
           images: ghcr.io/${{ github.repository }}
+          # Tag explicite sur le commit validé par la CI. « context: git » échoue ici,
+          # car le checkout d'un SHA donne un HEAD détaché.
           tags: |
-            type=sha,format=long
+            type=raw,value=sha-${{ github.event.workflow_run.head_sha }}
             type=raw,value=latest
 
       - name: Construction et publication

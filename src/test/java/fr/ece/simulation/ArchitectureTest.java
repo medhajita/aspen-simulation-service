@@ -86,8 +86,9 @@ class ArchitectureTest {
           .callMethod(Math.class, "random")
           .orShould()
           .callMethod(StrictMath.class, "random")
-          .because("les aléas utilisent le PRNG SplitMix64 du projet, jamais java.util.Random"
-              + " (CLAUDE.md §5)");
+          .because(
+              "les aléas utilisent le PRNG SplitMix64 du projet, jamais java.util.Random"
+                  + " (CLAUDE.md §5)");
 
   // --- Section 4 : dépendances entre modules -------------------------------------------------
 
@@ -121,8 +122,7 @@ class ArchitectureTest {
       noClasses()
           .should()
           .dependOnClassesThat()
-          .resideInAnyPackage(
-              "jakarta.persistence..", "javax.persistence..", "org.hibernate..")
+          .resideInAnyPackage("jakarta.persistence..", "javax.persistence..", "org.hibernate..")
           .because("le service utilise Spring Data JDBC, pas JPA (CLAUDE.md §3)");
 
   /** MongoDB ne sert qu'aux vues de lecture : seul le module projection y accède. */

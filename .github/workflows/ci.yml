@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_ARGS: -B -ntp
+
+jobs:
+  build:
+    name: Compilation, tests et style
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Style du code (Spotless)
+        run: ./mvnw spotless:check
+
+      - name: Compilation
+        run: ./mvnw test-compile
+
+      - name: Tests unitaires
+        run: ./mvnw test -DexcludedGroups=architecture
+
+      - name: Tests ArchUnit (règles entre modules)
+        run: ./mvnw test -Dgroups=architecture
+
+      # PostgreSQL et MongoDB jetables via Testcontainers, jamais Neon ni Atlas.
+      # Flyway applique les migrations sur une base vide au démarrage de l'application.
+      # L'IA n'est jamais lancée en CI.
+      - name: Tests d'intégration (Testcontainers)
+        run: ./mvnw verify -DskipUnitTests=true
+
+      - name: Rapports de tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-de-tests
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          retention-days: 7
+
+  gitleaks:
+    name: Détection de secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Analyse de tout l'historique Git
+        run: >
+          docker run --rm -v "${{ github.workspace }}:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --verbose
+
+  docker:
+    name: Construction de l'image Docker (sans publication)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Construction
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

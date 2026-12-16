@@ -1,0 +1,16 @@
+# Configuration du service de simulation.
+# Aucun identifiant ici : la connexion aux bases vient des variables d'environnement
+# (SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD,
+# SPRING_MONGODB_URI). Voir .env.example.
+spring:
+  application:
+    name: aspen-simulation-service
+  flyway:
+    # Le schéma ne vient que des migrations Flyway (src/main/resources/db/migration).
+    locations: classpath:db/migration
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

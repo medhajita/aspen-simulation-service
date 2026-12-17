@@ -1,8 +1,7 @@
-
 import { useState, type ReactNode } from 'react'
 import { authService } from '../services/authService'
 import { TOKEN_KEY, USER_KEY } from '../services/api'
-import type { AuthResult, User } from '../types/auth'
+import type { User } from '../types/auth'
 import { AuthContext } from './auth-context'
 
 function loadUser(): User | null {
@@ -17,25 +16,19 @@ function loadUser(): User | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(loadUser)
 
-  const persist = (result: AuthResult) => {
+  const login = async (utilisateur: string, organisation: string) => {
+    const result = await authService.login(utilisateur, organisation)
     localStorage.setItem(TOKEN_KEY, result.token)
     localStorage.setItem(USER_KEY, JSON.stringify(result.user))
     setUser(result.user)
   }
 
-  const login = async (email: string, password: string) => {
-    persist(await authService.login(email, password))
-  }
-
-  const register = async (name: string, email: string, password: string) => {
-    persist(await authService.register(name, email, password))
-  }
-
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
+    localStorage.removeItem('aspen_simulation')
     setUser(null)
   }
 
-  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>
 }

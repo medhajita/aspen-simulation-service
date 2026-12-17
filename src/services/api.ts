@@ -1,33 +1,20 @@
-import axios from 'axios'
+import axios, { AxiosError } from 'axios'
 
 export const TOKEN_KEY = 'aspen_token'
 export const USER_KEY = 'aspen_user'
 
-/** true = données mock, false = vrai backend Spring Boot */
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const api = axios.create({ baseURL: '/api/v1', timeout: 15000 })
 
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  timeout: 10000,
-})
-
-// Ajoute le token JWT à chaque requête
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// Si le token est refusé (401), on déconnecte l'utilisateur
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    /*const onLoginPage = window.location.pathname.startsWith('/login')
-    if (error.response?.status === 401 && !onLoginPage) {*/
-        const onAuthPage = ['/login', '/register'].some((p) => window.location.pathname.startsWith(p))
-    if (error.response?.status === 401 && !onAuthPage) {
+    if (error.response?.status === 401 && !window.location.pathname.startsWith('/login')) {
       localStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(USER_KEY)
       window.location.href = '/login'
@@ -36,5 +23,24 @@ api.interceptors.response.use(
   },
 )
 
-/** Simule le temps de réponse d'un serveur (mode mock) */
-export const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
+const MESSAGES: Record<number, string> = {
+  403: "Tu n'as pas la permission pour cette action.",
+  404: 'Introuvable.',
+  409: "L'état a changé ou l'action n'est pas possible maintenant. Recharge la page.",
+  410: 'La proposition a expiré. Refais ta demande.',
+  422: 'Décision refusée par le backend.',
+  429: "Quota de requêtes IA dépassé (10 par heure). Réessaie plus tard.",
+  503: 'IA indisponible. Choisis une décision suggérée.',
+}
+
+/** Message lisible pour l'étudiant à partir d'une erreur HTTP du backend. */
+export function messageErreur(err: unknown): string {
+  if (err instanceof AxiosError) {
+    const statut = err.response?.status
+    const detail = err.response?.data?.detail ?? err.response?.data?.message
+    if (statut && MESSAGES[statut]) return detail ? `${MESSAGES[statut]} (${detail})` : MESSAGES[statut]
+    if (!err.response) return 'Backend injoignable.'
+    return detail ?? `Erreur ${statut}.`
+  }
+  return err instanceof Error ? err.message : 'Erreur inconnue.'
+}

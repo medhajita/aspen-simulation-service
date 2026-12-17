@@ -1,159 +1,107 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Play, Upload } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import Erreur from '../components/Erreur'
+import { useSimulationCourante } from '../hooks/useSimulationCourante'
+import { euros } from '../lib/commandes'
+import { messageErreur } from '../services/api'
+import { scenarioApi, simulationApi } from '../services/backend'
 
-import { CalendarClock, CheckCircle2, Copy, ListChecks, Pencil, Plus, Trash2, Users, Wallet } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { useDeleteScenario } from '../hooks/useScenarioMutations'
-import { useScenarios } from '../hooks/useScenarios'
-import { useSelectedScenario } from '../hooks/useSelectedScenario'
-import { useSimulation } from '../hooks/useSimulation'
-import { isCustomId } from '../lib/customScenarios'
-import { money } from '../lib/format'
-import type { Difficulty } from '../types/project'
-
-const difficultyStyle: Record<Difficulty, string> = {
-  facile: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  moyen: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-  difficile: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
-}
+const bouton = 'rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-60'
 
 export default function ScenariosPage() {
-  const { data, isLoading, isError, refetch } = useScenarios()
-  const { selectedId, select, clear: clearSelection } = useSelectedScenario()
-  const { sim, clear: clearSimulation } = useSimulation()
-  const remove = useDeleteScenario()
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const { choisir } = useSimulationCourante()
+  const [json, setJson] = useState('')
+  const [erreur, setErreur] = useState<string | null>(null)
 
-  const handleDelete = (id: string, title: string) => {
-    if (!window.confirm(`Supprimer définitivement le scénario « ${title} » ?`)) return
-    remove.mutate(id, {
-      onSuccess: () => {
-        if (selectedId === id) clearSelection()
-        if (sim && sim.scenarioId === id) clearSimulation()
-      },
-    })
-  }
+  const liste = useQuery({ queryKey: ['scenarios'], queryFn: scenarioApi.lister })
+  const rafraichir = () => qc.invalidateQueries({ queryKey: ['scenarios'] })
+  const echec = (e: unknown) => setErreur(messageErreur(e))
+
+  const importer = useMutation({
+    mutationFn: () => scenarioApi.importer(JSON.parse(json)),
+    onSuccess: () => { setJson(''); setErreur(null); rafraichir() },
+    onError: echec,
+  })
+  const publier = useMutation({ mutationFn: scenarioApi.publier, onSuccess: () => { setErreur(null); rafraichir() }, onError: echec })
+  const archiver = useMutation({ mutationFn: scenarioApi.archiver, onSuccess: () => { setErreur(null); rafraichir() }, onError: echec })
+  const demarrer = useMutation({
+    mutationFn: simulationApi.demarrer,
+    onSuccess: (sim) => { choisir(sim.id); navigate('/simulation') },
+    onError: echec,
+  })
+
+  const lireFichier = async (f: File | undefined) => { if (f) setJson(await f.text()) }
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Scénarios</h1>
-          <p className="mt-1 text-slate-500">
-            Choisis un cas de projet à piloter, ou crée le tien. Chaque scénario a ses propres contraintes de budget, de
-            délai et de ressources.
-          </p>
-        </div>
-        <Link
-          to="/scenarios/new"
-          className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          <Plus size={16} /> Créer un scénario
-        </Link>
+    <div className="mx-auto max-w-5xl space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold">Scénarios</h1>
+        <p className="mt-1 text-slate-500">Importe un scénario JSON, publie-le, puis démarre une simulation.</p>
       </div>
 
-      {isLoading && (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
-          ))}
-        </div>
-      )}
+      <Erreur message={erreur} />
 
-      {isError && (
-        <div className="rounded-2xl bg-red-50 p-6 text-red-700 dark:bg-red-950 dark:text-red-300">
-          <p className="font-medium">Impossible de charger les scénarios.</p>
-          <button onClick={() => refetch()} className="mt-2 text-sm underline">
-            Réessayer
-          </button>
-        </div>
-      )}
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 font-semibold"><Upload size={18} /> Importer un scénario (JSON)</h2>
+        <input type="file" accept=".json,application/json" onChange={(e) => lireFichier(e.target.files?.[0])} className="text-sm" />
+        <textarea
+          value={json}
+          onChange={(e) => setJson(e.target.value)}
+          rows={6}
+          placeholder='{"metadonnees": {...}, "calendrier": {...}, ...}'
+          className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
+        />
+        <button
+          disabled={!json.trim() || importer.isPending}
+          onClick={() => {
+            try { JSON.parse(json) } catch { setErreur('JSON invalide.'); return }
+            importer.mutate()
+          }}
+          className={`${bouton} bg-indigo-600 text-white hover:bg-indigo-700`}
+        >
+          Importer
+        </button>
+      </section>
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {data?.map((s) => {
-          const isSelected = s.id === selectedId
-          const custom = isCustomId(s.id)
+      {liste.isLoading && <div className="h-32 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />}
+      {liste.isError && <Erreur message={messageErreur(liste.error)} />}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {liste.data?.map((s) => {
+          const c = s.latestVersion?.content
           return (
-            <article
-              key={s.id}
-              className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:bg-slate-900 ${
-                isSelected ? 'border-indigo-500 ring-2 ring-indigo-200 dark:ring-indigo-900' : 'border-slate-200 dark:border-slate-800'
-              }`}
-            >
-              <div className="mb-3 flex items-start justify-between gap-2">
-                <div className="flex flex-wrap gap-2">
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${difficultyStyle[s.difficulty]}`}>
-                    {s.difficulty}
-                  </span>
-                  {custom && (
-                    <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                      Personnalisé
-                    </span>
-                  )}
-                </div>
-                {isSelected && (
-                  <span className="flex items-center gap-1 text-xs font-medium text-indigo-600">
-                    <CheckCircle2 size={14} /> Sélectionné
-                  </span>
+            <article key={s.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-semibold">{s.title}</h3>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800">{s.status}</span>
+              </div>
+              {c && (
+                <p className="text-sm text-slate-500">
+                  {c.metadonnees.objectif} · {c.calendrier.duree} jours · budget {euros(c.metadonnees.budget)} ·{' '}
+                  {c.taches.length} tâches · {c.personnes.length} personnes
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {s.status === 'BROUILLON' && (
+                  <button onClick={() => publier.mutate(s.id)} disabled={publier.isPending} className={`${bouton} bg-emerald-600 text-white hover:bg-emerald-700`}>Publier</button>
                 )}
-              </div>
-
-              <h2 className="text-lg font-bold">{s.title}</h2>
-              <p className="mt-2 flex-1 text-sm text-slate-500">{s.description}</p>
-
-              <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                <div className="flex items-center gap-2">
-                  <Wallet size={16} className="text-indigo-500" />
-                  <span>{money.format(s.totalBudget)}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CalendarClock size={16} className="text-indigo-500" />
-                  <span>{s.deadlineDays} jours</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ListChecks size={16} className="text-indigo-500" />
-                  <span>{s.activities.length} activités</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Users size={16} className="text-indigo-500" />
-                  <span>{s.resources.length} ressources</span>
-                </div>
-              </dl>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {s.tags.map((tag) => (
-                  <span key={tag} className="rounded-lg bg-slate-100 px-2 py-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <button
-                onClick={() => select(s.id)}
-                disabled={isSelected}
-                className="mt-6 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800"
-              >
-                {isSelected ? 'Scénario actif' : 'Choisir ce scénario'}
-              </button>
-
-              <div className="mt-3 flex gap-2">
-                <Link
-                  to={`/scenarios/${s.id}/edit`}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  {custom ? <Pencil size={14} /> : <Copy size={14} />}
-                  {custom ? 'Modifier' : 'Dupliquer et modifier'}
-                </Link>
-                {custom && (
-                  <button
-                    onClick={() => handleDelete(s.id, s.title)}
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:hover:bg-red-950"
-                    aria-label="Supprimer le scénario"
-                  >
-                    <Trash2 size={16} />
+                {s.status === 'PUBLIE' && (
+                  <button onClick={() => demarrer.mutate(s.id)} disabled={demarrer.isPending} className={`${bouton} flex items-center gap-2 bg-indigo-600 text-white hover:bg-indigo-700`}>
+                    <Play size={14} /> Démarrer
                   </button>
+                )}
+                {s.status !== 'ARCHIVE' && (
+                  <button onClick={() => archiver.mutate(s.id)} disabled={archiver.isPending} className={`${bouton} border border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800`}>Archiver</button>
                 )}
               </div>
             </article>
           )
         })}
+        {liste.data?.length === 0 && <p className="text-slate-500">Aucun scénario.</p>}
       </div>
     </div>
   )

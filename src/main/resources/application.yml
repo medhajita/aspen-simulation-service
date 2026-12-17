@@ -41,7 +41,17 @@ aspen:
   # Autorisation (CLAUDE.md §10). dev : faux JWT et permissions ci-dessous ; l'implémentation
   # d'intégration (Security Service) arrive à la fin.
   autorisation:
+    # dev : faux JWT. integration : vrais JWT Keycloak + décisions du Security Service.
     mode: ${ASPEN_AUTORISATION_MODE:dev}
+  securite:
+    jwt:
+      issuer: ${ASPEN_JWT_ISSUER:http://localhost:8180/realms/aspen}
+      jwk-set-uri: ${ASPEN_JWT_JWKS:http://localhost:8180/realms/aspen/protocol/openid-connect/certs}
+      audience: simulation-service
+    security-service:
+      url: ${ASPEN_SECURITY_SERVICE_URL:http://localhost:8190}
+      delai-connexion: 2s
+      delai-reponse: 3s
   dev:
     # Utilisateurs de test (sub du faux JWT) et leurs permissions. Jamais de rôle.
     utilisateurs:

@@ -107,7 +107,9 @@ MongoDB : uniquement des vues reconstructibles (`simulation_dashboard`, `simulat
  
 - Scénarios : `scenarios` (créer, lire, modifier, publier, archiver), `scenarios/import` (JSON), `scenarios/import-pms`, `pms/projects`.
 - Simulations : `simulations` (démarrer, lire), `simulations/{id}/advance`, `days/{day}`, `score`, `replay`, `suggestions`.
-- Décisions : `ai/interpretations` (202 + jobId, puis lecture du job), `proposals/{id}/confirm`, `DELETE decisions/{id}`.
+- Décisions : `ai/interpretations` (202 + jobId, puis lecture du job), `simulations/{id}/proposals` (proposition depuis une suggestion), `proposals/{id}/confirm`, `simulations/{id}/decisions` (liste), `DELETE decisions/{id}`.
+- Vues (lecture MongoDB) : `projections/simulations/{id}`, `projections/class-overview`, `projections/scenarios/{id}/stats`.
+- Développement uniquement : `dev/jetons` (faux JWT des utilisateurs de test, absent en intégration).
  
 Chaque endpoint a un contrôleur fin, des DTO de requête et de réponse, et est documenté dans OpenAPI.
  

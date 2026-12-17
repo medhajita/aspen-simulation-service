@@ -1,5 +1,5 @@
 import type {
-  Commande, Decision, RapportImport, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
+  Commande, Decision, SimulationResume, RapportImport, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
 } from '../types/backend'
 import { api } from './api'
 
@@ -19,6 +19,7 @@ export const scenarioApi = {
 }
 
 export const simulationApi = {
+  lister: async () => (await api.get<SimulationResume[]>('/simulations')).data,
   demarrer: async (scenarioId: string) =>
     (await api.post<Simulation>('/simulations', { scenarioId }, { headers: { 'Idempotency-Key': cle() } })).data,
   lire: async (id: string) => (await api.get<Simulation>(`/simulations/${id}`)).data,

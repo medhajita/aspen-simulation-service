@@ -80,3 +80,12 @@ export interface Job {
 }
 
 export interface Jour { dayNumber: number; state: EtatSimulation }
+
+export interface SimulationResume {
+  id: string
+  scenarioId: string
+  scenarioTitle: string
+  status: 'IN_PROGRESS' | 'FINISHED'
+  currentDay: number
+  createdAt: string
+}

@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell'
 import Erreur from '../components/Erreur'
 import { useAuth } from '../hooks/useAuth'
+import { MODE_DEV } from '../services/keycloak'
 import { messageErreur } from '../services/api'
 import type { Role } from '../types/auth'
 
@@ -28,7 +29,7 @@ const TEXTES: Record<Role, { titre: string; sous: string; autre: string; lien: s
 }
 
 export default function LoginPage({ role }: { role: Role }) {
-  const { user, login } = useAuth()
+  const { user, pret, login } = useAuth()
   const navigate = useNavigate()
   const [organisation, setOrganisation] = useState('classe-dev')
   const [error, setError] = useState<string | null>(null)
@@ -36,6 +37,7 @@ export default function LoginPage({ role }: { role: Role }) {
   const t = TEXTES[role]
   const Icone = t.icone
 
+  if (!pret) return <AuthShell><p className="text-slate-500">Connexion…</p></AuthShell>
   if (user) return <Navigate to={`/${user.role}`} replace />
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -44,7 +46,7 @@ export default function LoginPage({ role }: { role: Role }) {
     setLoading(true)
     try {
       await login(role, organisation.trim())
-      navigate(`/${role}`)
+      if (MODE_DEV) navigate(`/${role}`)
     } catch (err) {
       setError(messageErreur(err))
     } finally {
@@ -61,11 +63,15 @@ export default function LoginPage({ role }: { role: Role }) {
           <p className="mt-1 text-sm text-slate-500">{t.sous}</p>
         </div>
 
-        <div>
-          <label htmlFor="organisation" className="mb-1 block text-sm font-medium">Classe</label>
-          <input id="organisation" required value={organisation} onChange={(e) => setOrganisation(e.target.value)} className={inputClass} />
-          <p className="mt-1 text-xs text-slate-500">Mode développement : connexion par faux jeton, sans mot de passe.</p>
-        </div>
+        {MODE_DEV ? (
+          <div>
+            <label htmlFor="organisation" className="mb-1 block text-sm font-medium">Classe</label>
+            <input id="organisation" required value={organisation} onChange={(e) => setOrganisation(e.target.value)} className={inputClass} />
+            <p className="mt-1 text-xs text-slate-500">Mode test : connexion par faux jeton, sans mot de passe.</p>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">Tu seras redirigé vers la page de connexion sécurisée. Utilise ton compte personnel.</p>
+        )}
 
         <Erreur message={error} />
 
@@ -75,7 +81,7 @@ export default function LoginPage({ role }: { role: Role }) {
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
         >
           {loading && <Loader2 size={18} className="animate-spin" />}
-          Se connecter
+          {MODE_DEV ? 'Se connecter' : 'Se connecter avec mon compte'}
         </button>
 
         <p className="text-center text-sm text-slate-500">

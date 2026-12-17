@@ -1,12 +1,20 @@
 import axios, { AxiosError } from 'axios'
+import { keycloak, MODE_DEV } from './keycloak'
 
 export const TOKEN_KEY = 'aspen_token'
 export const USER_KEY = 'aspen_user'
 
 export const api = axios.create({ baseURL: '/api/v1', timeout: 15000 })
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY)
+api.interceptors.request.use(async (config) => {
+  let token: string | null | undefined
+  if (MODE_DEV) {
+    token = localStorage.getItem(TOKEN_KEY)
+  } else {
+    // Renouvelle le jeton s'il expire dans moins de 30 s.
+    await keycloak.updateToken(30).catch(() => keycloak.login())
+    token = keycloak.token
+  }
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -17,7 +25,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !window.location.pathname.startsWith('/login')) {
       localStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(USER_KEY)
-      window.location.href = '/login'
+      if (MODE_DEV) window.location.href = '/login'
+      else void keycloak.login()
     }
     return Promise.reject(error)
   },

@@ -1,14 +1,18 @@
 import { useCallback, useState } from 'react'
+import { useAuth } from './useAuth'
 
-const CLE = 'aspen_simulation'
-
-/** Identifiant de la simulation en cours, gardé dans le navigateur. */
+/** Simulation en cours, mémorisée par utilisateur (la liste complète vient de GET /simulations). */
 export function useSimulationCourante() {
-  const [id, setId] = useState<string | null>(() => localStorage.getItem(CLE))
-  const choisir = useCallback((nouveau: string | null) => {
-    if (nouveau) localStorage.setItem(CLE, nouveau)
-    else localStorage.removeItem(CLE)
-    setId(nouveau)
-  }, [])
+  const { user } = useAuth()
+  const cle = `aspen_simulation_${user?.name ?? ''}`
+  const [id, setId] = useState<string | null>(() => localStorage.getItem(cle))
+  const choisir = useCallback(
+    (nouveau: string | null) => {
+      if (nouveau) localStorage.setItem(cle, nouveau)
+      else localStorage.removeItem(cle)
+      setId(nouveau)
+    },
+    [cle],
+  )
   return { id, choisir }
 }

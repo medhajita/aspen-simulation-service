@@ -3,7 +3,7 @@ import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Erreur from '../../components/Erreur'
-import { btnPrimaire, carte } from '../../components/ui'
+import { btnPrimaire, btnSecondaire, carte } from '../../components/ui'
 import { useSimulationCourante } from '../../hooks/useSimulationCourante'
 import { euros } from '../../lib/commandes'
 import { messageErreur } from '../../services/api'
@@ -11,7 +11,7 @@ import { scenarioApi, simulationApi } from '../../services/backend'
 
 export default function ProjetsPage() {
   const navigate = useNavigate()
-  const { id: courante, choisir } = useSimulationCourante()
+  const { choisir } = useSimulationCourante()
   const [erreur, setErreur] = useState<string | null>(null)
   const liste = useQuery({ queryKey: ['scenarios'], queryFn: scenarioApi.lister })
   const demarrer = useMutation({
@@ -19,6 +19,7 @@ export default function ProjetsPage() {
     onSuccess: (sim) => { choisir(sim.id); navigate('/etudiant/simulation') },
     onError: (e) => setErreur(messageErreur(e)),
   })
+  const mesSimulations = useQuery({ queryKey: ['mes-simulations'], queryFn: simulationApi.lister })
   const publies = liste.data?.filter((s) => s.status === 'PUBLIE') ?? []
 
   return (
@@ -27,10 +28,25 @@ export default function ProjetsPage() {
         <h1 className="text-3xl font-bold">Projets</h1>
         <p className="mt-1 text-slate-500">Choisis un projet à piloter. Chaque simulation se joue jour par jour.</p>
       </div>
-      {courante && (
-        <button onClick={() => navigate('/etudiant/simulation')} className="text-sm font-medium text-indigo-600 hover:underline">
-          Reprendre ma simulation en cours →
-        </button>
+      {mesSimulations.data && mesSimulations.data.length > 0 && (
+        <section className={`${carte} space-y-3`}>
+          <h2 className="font-semibold">Mes simulations</h2>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {mesSimulations.data.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span>
+                  <span className="font-medium">{s.scenarioTitle}</span>
+                  <span className="ml-2 text-slate-500">
+                    {s.status === 'FINISHED' ? 'terminée' : `jour ${s.currentDay}`} · {new Date(s.createdAt).toLocaleDateString('fr-FR')}
+                  </span>
+                </span>
+                <button onClick={() => { choisir(s.id); navigate('/etudiant/simulation') }} className={btnSecondaire}>
+                  {s.status === 'FINISHED' ? 'Voir' : 'Reprendre'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <Erreur message={erreur} />
       {liste.isError && <Erreur message={messageErreur(liste.error)} />}

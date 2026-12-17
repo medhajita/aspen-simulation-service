@@ -124,6 +124,26 @@ class SimulationApiIT {
   }
 
   @Test
+  void lister_renvoie_mes_simulations_avec_le_titre_du_scenario() throws Exception {
+    String id = demarrer(scenarioPublie(), 7);
+
+    Reponse r = appeler("GET", "/simulations", null);
+
+    assertThat(r.statut()).isEqualTo(200);
+    JsonNode moi = null;
+    for (JsonNode s : r.corps()) {
+      if (s.get("id").asString().equals(id)) {
+        moi = s;
+      }
+    }
+    assertThat(moi).isNotNull();
+    assertThat(moi.get("scenarioTitle").asString()).isEqualTo("Site web");
+    assertThat(moi.get("status").asString()).isEqualTo("IN_PROGRESS");
+    assertThat(moi.get("currentDay").asInt()).isZero();
+    assertThat(moi.has("seed")).isFalse();
+  }
+
+  @Test
   void avancer_jusqu_a_la_fin_puis_score_et_rejeu() throws Exception {
     String id = demarrer(scenarioPublie(), 42);
     assertThat(appeler("GET", "/simulations/" + id + "/score", null).statut()).isEqualTo(409);

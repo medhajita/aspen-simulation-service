@@ -10,6 +10,7 @@ import fr.ece.simulation.simulation.dtos.request.DemarrerSimulationRequest;
 import fr.ece.simulation.simulation.dtos.response.JourResponse;
 import fr.ece.simulation.simulation.dtos.response.RejeuResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResponse;
+import fr.ece.simulation.simulation.dtos.response.SimulationResumeResponse;
 import fr.ece.simulation.simulation.services.SimulationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -62,6 +63,13 @@ public class SimulationController {
         cle,
         requete,
         () -> avecEtag(HttpStatus.CREATED, service.demarrer(requete)));
+  }
+
+  @Operation(summary = "Mes simulations (la plus récente d'abord), pour reprendre ma progression")
+  @ExigePermission(Permission.SIMULATION_READ)
+  @GetMapping
+  public List<SimulationResumeResponse> lister() {
+    return service.lister();
   }
 
   @Operation(summary = "Lire une simulation et l'état du jour courant")

@@ -38,6 +38,7 @@ class SimulationApiIT {
     HttpRequest.Builder requete =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1" + chemin))
             .header("Content-Type", "application/json")
+            .header("Authorization", JetonsDeTest.pour(chemin))
             .method(
                 methode,
                 corps == null

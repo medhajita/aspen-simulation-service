@@ -24,7 +24,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "aspen.dev.utilisateur=etudiant-ia")
+    properties =
+        "aspen.dev.utilisateurs.etudiant-ia=simulation.start,simulation.read,decision.confirm,"
+            + "ai.interpret")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class InterpretationApiIT {
 
@@ -42,6 +44,7 @@ class InterpretationApiIT {
     HttpRequest requete =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1" + chemin))
             .header("Content-Type", "application/json")
+            .header("Authorization", JetonsDeTest.pour(chemin, "etudiant-ia"))
             .method(
                 methode,
                 corps == null

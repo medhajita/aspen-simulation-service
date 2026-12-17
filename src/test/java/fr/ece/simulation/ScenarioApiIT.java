@@ -39,6 +39,7 @@ class ScenarioApiIT {
         HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + "/api/v1/scenarios" + chemin))
             .header("Content-Type", "application/json")
+            .header("Authorization", JetonsDeTest.bearer("enseignant-dev", JetonsDeTest.CLASSE))
             .method(
                 methode,
                 corps == null

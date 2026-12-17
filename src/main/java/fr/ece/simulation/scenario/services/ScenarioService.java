@@ -152,6 +152,32 @@ public class ScenarioService {
     return mapper.versReponse(scenario, derniereVersion(id));
   }
 
+  /** Version utilisable pour démarrer une simulation. */
+  public record VersionPubliee(UUID versionId, ContenuScenario contenu) {}
+
+  /** Dernière version publiée d'un scénario publié de la classe ; 409 sinon. */
+  @Transactional(readOnly = true)
+  public VersionPubliee versionPubliee(UUID scenarioId) {
+    Scenario scenario = trouver(scenarioId);
+    if (scenario.status() != ScenarioStatus.PUBLIE) {
+      throw new ConflitException("le scénario n'est pas publié");
+    }
+    ScenarioVersion version =
+        versions
+            .findFirstByScenarioIdAndPublishedAtIsNotNullOrderByVersionNumberDesc(scenarioId)
+            .orElseThrow(() -> new ConflitException("aucune version publiée"));
+    return new VersionPubliee(version.id(), mapper.versContenu(version.content()));
+  }
+
+  /** Contenu d'une version donnée (versions immuables une fois publiées). */
+  @Transactional(readOnly = true)
+  public ContenuScenario contenuDeVersion(UUID versionId) {
+    return versions
+        .findById(versionId)
+        .map(v -> mapper.versContenu(v.content()))
+        .orElseThrow(() -> new IllegalStateException("version inconnue : " + versionId));
+  }
+
   // --- Interne -------------------------------------------------------------------------------
 
   private ScenarioResponse enregistrerNouveau(

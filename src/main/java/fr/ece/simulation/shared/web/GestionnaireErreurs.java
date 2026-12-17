@@ -5,6 +5,8 @@ import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
 import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
 import java.util.List;
 import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -23,6 +25,13 @@ public class GestionnaireErreurs {
   @ExceptionHandler(ConflitException.class)
   ProblemDetail conflit(ConflitException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+  }
+
+  /** Écriture concurrente : la version de l'état a changé entre-temps. */
+  @ExceptionHandler({OptimisticLockingFailureException.class, DuplicateKeyException.class})
+  ProblemDetail versionChangee(RuntimeException e) {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.CONFLICT, "l'état a changé entre-temps, rechargez-le");
   }
 
   @ExceptionHandler(DonneesInvalidesException.class)

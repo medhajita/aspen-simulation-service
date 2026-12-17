@@ -42,7 +42,7 @@ export interface Scenario {
   title: string
   status: 'BROUILLON' | 'PUBLIE' | 'ARCHIVE'
   source: string
-  latestVersion: { versionNumber: number; content: ContenuScenario } | null
+  latestVersion: { id: string; versionNumber: number; content: ContenuScenario } | null
 }
 
 export type Commande = { type: string; [champ: string]: unknown }
@@ -73,3 +73,5 @@ export interface Job {
   status: string
   result: { proposal?: Proposal; error?: { code?: number; message?: string } } | null
 }
+
+export interface Jour { dayNumber: number; state: EtatSimulation }

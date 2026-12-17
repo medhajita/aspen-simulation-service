@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Play, Upload } from 'lucide-react'
+import { Play, Plus, Upload } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Erreur from '../components/Erreur'
 import { useSimulationCourante } from '../hooks/useSimulationCourante'
 import { euros } from '../lib/commandes'
@@ -38,9 +38,14 @@ export default function ScenariosPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold">Scénarios</h1>
-        <p className="mt-1 text-slate-500">Importe un scénario JSON, publie-le, puis démarre une simulation.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Scénarios</h1>
+          <p className="mt-1 text-slate-500">Crée ou importe un scénario, publie-le, puis démarre une simulation.</p>
+        </div>
+        <Link to="/scenarios/new" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700">
+          <Plus size={16} /> Créer un scénario
+        </Link>
       </div>
 
       <Erreur message={erreur} />

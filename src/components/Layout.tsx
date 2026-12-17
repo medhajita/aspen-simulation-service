@@ -1,12 +1,17 @@
-import { FolderKanban, LogOut, Moon, Play, Rocket, Scale, Sun } from 'lucide-react'
+import { BarChart3, FolderKanban, ListChecks, LogOut, Moon, Play, Rocket, Scale, ShieldAlert, Sun, Users, Wallet } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme'
 
 const navItems = [
   { to: '/scenarios', label: 'Scénarios', icon: FolderKanban },
+  { to: '/activities', label: 'Activités', icon: ListChecks },
+  { to: '/resources', label: 'Ressources', icon: Users },
+  { to: '/budgets', label: 'Budgets', icon: Wallet },
+  { to: '/risks', label: 'Risques', icon: ShieldAlert },
   { to: '/simulation', label: 'Simulation', icon: Play },
   { to: '/decisions', label: 'Décisions', icon: Scale },
+  { to: '/dashboard', label: 'Tableau de bord', icon: BarChart3 },
 ]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>

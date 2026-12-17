@@ -1,5 +1,5 @@
 import type {
-  Commande, Decision, Job, Proposal, Scenario, Score, Simulation, Suggestion,
+  Commande, Decision, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
 } from '../types/backend'
 import { api } from './api'
 
@@ -20,6 +20,7 @@ export const simulationApi = {
     (await api.post<Simulation>(`/simulations/${id}/advance`, null, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': cle() },
     })).data,
+  jour: async (id: string, n: number) => (await api.get<Jour>(`/simulations/${id}/days/${n}`)).data,
   score: async (id: string) => (await api.get<Score>(`/simulations/${id}/score`)).data,
   rejouer: async (id: string) =>
     (await api.post<{ identique: boolean; joursVerifies: number }>(`/simulations/${id}/replay`)).data,

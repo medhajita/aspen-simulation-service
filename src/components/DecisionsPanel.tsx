@@ -8,6 +8,11 @@ import type { Commande, ContenuScenario, Proposal, Simulation } from '../types/b
 import Erreur from './Erreur'
 import { btnPrimaire, btnSecondaire, carte } from './ui'
 
+const memeCommande = (a: Commande, b: Commande) => {
+  const cles = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...cles].every((k) => String(a[k]) === String(b[k]))
+}
+
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Décisions proposées à l'étudiant : suggestions du moteur, texte libre (IA), décisions déjà prises. */
@@ -68,7 +73,7 @@ export default function DecisionsPanel({ sim, contenu }: { sim: Simulation; cont
       <Erreur message={erreur} />
 
       {proposal && (
-        <div className="rounded-xl border-2 border-indigo-400 bg-indigo-50 p-4 dark:border-indigo-500 dark:bg-indigo-950">
+        <div className="sticky top-2 z-10 rounded-xl border-2 border-indigo-400 bg-indigo-50 p-4 shadow-lg dark:border-indigo-500 dark:bg-indigo-950">
           <p className="text-xs font-semibold uppercase text-indigo-600 dark:text-indigo-300">À confirmer</p>
           <p className="mt-1 font-medium">{decrire(proposal.command, contenu)}</p>
           {proposal.source === 'FREE_TEXT' && proposal.originalText && (
@@ -123,11 +128,26 @@ export default function DecisionsPanel({ sim, contenu }: { sim: Simulation; cont
               <p className="text-sm font-medium">{f.titre}</p>
               <p className="mb-2 text-xs text-slate-500">{f.explication}</p>
               <ul className="grid gap-2 sm:grid-cols-2">
-                {liste.map((s, i) => (
+                {liste.map((s, i) => {
+                  const choisie = !!proposal && memeCommande(proposal.command, s.command)
+                  const decidee = prevues.some((d) => memeCommande(d.command, s.command))
+                  const style = decidee
+                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950'
+                    : choisie
+                      ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-300 dark:bg-indigo-950 dark:ring-indigo-700'
+                      : 'border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 dark:border-slate-700 dark:hover:bg-indigo-950'
+                  return (
                   <li key={i}>
-                    <button onClick={() => proposer.mutate(s.command)} disabled={proposer.isPending}
-                      className="flex h-full w-full flex-col items-start gap-1 rounded-xl border border-slate-200 p-3 text-left text-sm transition-colors hover:border-indigo-400 hover:bg-indigo-50 dark:border-slate-700 dark:hover:bg-indigo-950">
-                      <span className="font-medium">{decrire(s.command, contenu)}</span>
+                    <button onClick={() => proposer.mutate(s.command)} disabled={proposer.isPending} aria-pressed={choisie || decidee}
+                      className={`flex h-full w-full flex-col items-start gap-1 rounded-xl border p-3 text-left text-sm transition-colors ${style}`}>
+                      <span className="flex w-full items-start justify-between gap-2">
+                        <span className="font-medium">{decrire(s.command, contenu)}</span>
+                        {(choisie || decidee) && (
+                          <span className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-white ${decidee ? 'bg-emerald-600' : 'bg-indigo-600'}`}>
+                            <CheckCircle2 size={12} /> {decidee ? 'Décidée' : 'Sélectionnée'}
+                          </span>
+                        )}
+                      </span>
                       <span className="text-xs text-slate-500">
                         {s.cout > 0 ? `Coût ${euros(s.cout)}` : 'Sans coût'}
                         {s.baisseQualite > 0 && ` · qualité −${s.baisseQualite}`}
@@ -135,7 +155,8 @@ export default function DecisionsPanel({ sim, contenu }: { sim: Simulation; cont
                       </span>
                     </button>
                   </li>
-                ))}
+                  )
+                })}
               </ul>
             </div>
           )

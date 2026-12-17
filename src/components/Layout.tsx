@@ -1,0 +1,118 @@
+import {
+  BarChart3,
+  FolderKanban,
+  ListChecks,
+  LogOut,
+  Moon,
+  Play,
+  Rocket,
+  Scale,
+  ShieldAlert,
+  Sun,
+  Users,
+  Wallet,
+} from 'lucide-react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../hooks/useTheme'
+
+const navItems = [
+  { to: '/scenarios', label: 'Scénarios', icon: FolderKanban },
+  { to: '/activities', label: 'Activités', icon: ListChecks },
+  { to: '/resources', label: 'Ressources', icon: Users },
+  { to: '/budgets', label: 'Budgets', icon: Wallet },
+  { to: '/risks', label: 'Risques', icon: ShieldAlert },
+  { to: '/simulation', label: 'Simulation', icon: Play },
+  { to: '/decisions', label: 'Décisions', icon: Scale },
+  { to: '/dashboard', label: 'Tableau de bord', icon: BarChart3 },
+]
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+    isActive
+      ? 'bg-indigo-600 text-white shadow-sm'
+      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  }`
+
+export default function Layout() {
+  const { user, logout } = useAuth()
+  const { theme, toggle } = useTheme()
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login')
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Barre latérale (ordinateur) */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:flex">
+        <div className="mb-8 flex items-center gap-2 px-2">
+          <div className="rounded-xl bg-indigo-600 p-2 text-white">
+            <Rocket size={20} />
+          </div>
+          <div>
+            <p className="text-lg font-bold leading-none text-indigo-600">ASPEN</p>
+            <p className="text-[11px] text-slate-500">Simulateur de projet</p>
+          </div>
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-1">
+          {navItems.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={linkClass}>
+              <Icon size={18} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <p className="truncate px-2 text-sm font-medium">{user?.name}</p>
+          <p className="truncate px-2 text-xs text-slate-500">{user?.email}</p>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Barre du haut */}
+        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 md:px-8">
+          <div className="flex items-center gap-2 md:hidden">
+            <Rocket size={20} className="text-indigo-600" />
+            <span className="font-bold text-indigo-600">ASPEN</span>
+          </div>
+          <div className="hidden md:block" />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggle}
+              className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-label="Changer le thème"
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <LogOut size={16} />
+              <span className="hidden sm:inline">Déconnexion</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Navigation (mobile) */}
+        <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900 md:hidden">
+          {navItems.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={linkClass}>
+              <Icon size={16} />
+              <span className="whitespace-nowrap">{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <main className="flex-1 p-4 md:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

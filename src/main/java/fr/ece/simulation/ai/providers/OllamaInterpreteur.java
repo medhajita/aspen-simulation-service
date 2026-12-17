@@ -17,7 +17,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Ollama local via Spring AI (CLAUDE.md §9) : modèle principal (Qwen3 8B, 60 s), puis secours
- * (Qwen3 4B, 30 s). Sortie forcée en JSON, température 0. Activé par {@code aspen.ia.mode=ollama}.
+ * (Qwen3 4B, 30 s). Sortie forcée en JSON, température 0, sans réflexion. Activé par {@code
+ * aspen.ia.mode=ollama}.
  */
 @Component
 @ConditionalOnProperty(name = "aspen.ia.mode", havingValue = "ollama")
@@ -60,11 +61,20 @@ class OllamaInterpreteur implements InterpreteurIA {
   }
 
   private String appeler(String modele, Duration delai, String prompt) throws Exception {
-    OllamaChatOptions options =
-        OllamaChatOptions.builder().model(modele).temperature(0.0).format("json").build();
+    OllamaChatOptions options = options(modele);
     return CompletableFuture.supplyAsync(
             () -> chatModel.call(new Prompt(prompt, options)).getResult().getOutput().getText())
         .get(delai.toMillis(), TimeUnit.MILLISECONDS);
+  }
+
+  /** Sortie JSON, température 0, sans mode réflexion de Qwen3 (19 s contre 3 s, même résultat). */
+  static OllamaChatOptions options(String modele) {
+    return OllamaChatOptions.builder()
+        .model(modele)
+        .temperature(0.0)
+        .format("json")
+        .disableThinking()
+        .build();
   }
 
   static String prompt(String texte, ContexteIA contexte) {

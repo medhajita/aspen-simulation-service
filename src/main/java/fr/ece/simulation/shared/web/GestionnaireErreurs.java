@@ -1,0 +1,48 @@
+package fr.ece.simulation.shared.web;
+
+import fr.ece.simulation.shared.exceptions.ConflitException;
+import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
+import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
+import java.util.List;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Traduit les exceptions métier en réponses RFC 9457 (ProblemDetail). */
+@RestControllerAdvice
+public class GestionnaireErreurs {
+
+  @ExceptionHandler(RessourceIntrouvableException.class)
+  ProblemDetail introuvable(RessourceIntrouvableException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+  }
+
+  @ExceptionHandler(ConflitException.class)
+  ProblemDetail conflit(ConflitException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+  }
+
+  @ExceptionHandler(DonneesInvalidesException.class)
+  ProblemDetail invalide(DonneesInvalidesException e) {
+    return invalide(e.erreurs());
+  }
+
+  /**
+   * JSON illisible, ou refusé par les constructeurs des records (champ manquant, valeur hors
+   * bornes).
+   */
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  ProblemDetail illisible(HttpMessageNotReadableException e) {
+    return invalide(List.of(NestedExceptionUtils.getMostSpecificCause(e).getMessage()));
+  }
+
+  private static ProblemDetail invalide(List<String> erreurs) {
+    ProblemDetail probleme =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "données invalides");
+    probleme.setProperty("erreurs", erreurs);
+    return probleme;
+  }
+}

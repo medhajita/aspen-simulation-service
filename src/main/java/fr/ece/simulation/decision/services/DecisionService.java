@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Parcours d'une décision (CLAUDE.md §6) : suggestion ou commande, proposition (10 minutes),
@@ -78,19 +79,38 @@ public class DecisionService {
   /** Crée une proposition à partir d'une commande complète (chemin « suggestion »). */
   @Transactional
   public ProposalResponse proposer(UUID simulationId, ProposerRequest requete) {
+    return creer(
+        simulationId,
+        requete == null ? null : requete.command(),
+        ProposalSource.SUGGESTED,
+        null,
+        null);
+  }
+
+  /**
+   * Crée une proposition à partir de la sortie de l'IA (chemin « texte libre »). La sortie est
+   * revalidée comme toute commande : l'IA ne modifie jamais l'état.
+   */
+  @Transactional
+  public ProposalResponse proposerDepuisIA(
+      UUID simulationId, UUID aiJobId, String texte, JsonNode commande) {
+    return creer(simulationId, commande, ProposalSource.FREE_TEXT, texte, aiJobId);
+  }
+
+  private ProposalResponse creer(
+      UUID simulationId, JsonNode source, ProposalSource origine, String texte, UUID aiJobId) {
     Contexte ctx = simulations.contexte(simulationId);
     ouverte(ctx);
-    fr.ece.simulation.engine.Decision commande =
-        mapper.versCommande(requete == null ? null : requete.command());
+    fr.ece.simulation.engine.Decision commande = mapper.versCommande(source);
     verifier(ctx, commande);
     Proposal proposition =
         propositions.save(
             new Proposal(
                 null,
                 simulationId,
-                null,
-                ProposalSource.SUGGESTED,
-                null,
+                aiJobId,
+                origine,
+                texte,
                 mapper.versJson(commande),
                 ctx.stateVersion(),
                 ProposalStatus.PENDING,

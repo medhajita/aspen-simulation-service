@@ -3,7 +3,9 @@ package fr.ece.simulation.shared.web;
 import fr.ece.simulation.shared.exceptions.ConflitException;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
 import fr.ece.simulation.shared.exceptions.ExpireException;
+import fr.ece.simulation.shared.exceptions.QuotaDepasseException;
 import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
+import fr.ece.simulation.shared.exceptions.ServiceIndisponibleException;
 import java.util.List;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DuplicateKeyException;
@@ -26,6 +28,16 @@ public class GestionnaireErreurs {
   @ExceptionHandler(ExpireException.class)
   ProblemDetail expire(ExpireException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, e.getMessage());
+  }
+
+  @ExceptionHandler(QuotaDepasseException.class)
+  ProblemDetail quota(QuotaDepasseException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+  }
+
+  @ExceptionHandler(ServiceIndisponibleException.class)
+  ProblemDetail indisponible(ServiceIndisponibleException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
   }
 
   @ExceptionHandler(ConflitException.class)

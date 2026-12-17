@@ -2,7 +2,9 @@ package fr.ece.simulation.scenario.services;
 
 import fr.ece.simulation.engine.ContenuScenario;
 import fr.ece.simulation.scenario.dtos.request.CreerScenarioRequest;
+import fr.ece.simulation.scenario.dtos.request.ImportPmsRequest;
 import fr.ece.simulation.scenario.dtos.request.ModifierScenarioRequest;
+import fr.ece.simulation.scenario.dtos.response.ImportPmsResponse;
 import fr.ece.simulation.scenario.dtos.response.ScenarioResponse;
 import fr.ece.simulation.scenario.entities.Scenario;
 import fr.ece.simulation.scenario.entities.ScenarioSource;
@@ -34,18 +36,24 @@ public class ScenarioService {
   private final ScenarioMapper mapper;
   private final ValidateurScenario validateur;
   private final UtilisateurCourant utilisateur;
+  private final SourceProjet sourceProjet;
+  private final ConversionPms conversion;
 
   public ScenarioService(
       ScenarioRepository scenarios,
       ScenarioVersionRepository versions,
       ScenarioMapper mapper,
       ValidateurScenario validateur,
-      UtilisateurCourant utilisateur) {
+      UtilisateurCourant utilisateur,
+      SourceProjet sourceProjet,
+      ConversionPms conversion) {
     this.scenarios = scenarios;
     this.versions = versions;
     this.mapper = mapper;
     this.validateur = validateur;
     this.utilisateur = utilisateur;
+    this.sourceProjet = sourceProjet;
+    this.conversion = conversion;
   }
 
   @Transactional
@@ -65,6 +73,31 @@ public class ScenarioService {
       throw new DonneesInvalidesException(List.of("metadonnees.titre est obligatoire"));
     }
     return enregistrerNouveau(titre, contenu, ScenarioSource.JSON);
+  }
+
+  /** Projets disponibles dans le PMS (JWT de l'utilisateur transmis tel quel). */
+  public List<ProjetPms.Resume> projetsPms() {
+    return sourceProjet.projets(utilisateur.utilisateur().jeton());
+  }
+
+  /**
+   * Import PMS : brouillon dont les valeurs par défaut restent à valider ({@code
+   * defaults_validated} faux) et rapport d'import. Instantané figé du projet.
+   */
+  @Transactional
+  public ImportPmsResponse importerPms(ImportPmsRequest requete) {
+    if (requete == null || requete.projectId() == null || requete.projectId().isBlank()) {
+      throw new DonneesInvalidesException(List.of("projectId est obligatoire"));
+    }
+    ProjetPms projet =
+        sourceProjet
+            .projet(requete.projectId(), utilisateur.utilisateur().jeton())
+            .orElseThrow(() -> new RessourceIntrouvableException("projet PMS introuvable"));
+    ConversionPms.Resultat resultat = conversion.convertir(projet);
+    ScenarioResponse scenario =
+        enregistrerNouveau(
+            projet.nom(), resultat.contenu(), ScenarioSource.PMS, projet.id(), false);
+    return new ImportPmsResponse(scenario, resultat.rapport());
   }
 
   @Transactional(readOnly = true)
@@ -109,6 +142,19 @@ public class ScenarioService {
                       null,
                       version.createdAt()))
               : versions.save(nouvelleVersion(id, version.versionNumber() + 1, json));
+    }
+    if (Boolean.TRUE.equals(requete.defaultsValidated()) && !version.defaultsValidated()) {
+      version =
+          versions.save(
+              new ScenarioVersion(
+                  version.id(),
+                  id,
+                  version.versionNumber(),
+                  version.content(),
+                  version.contentHash(),
+                  true,
+                  version.publishedAt(),
+                  version.createdAt()));
     }
     return mapper.versReponse(scenario, version);
   }
@@ -191,6 +237,15 @@ public class ScenarioService {
 
   private ScenarioResponse enregistrerNouveau(
       String titre, ContenuScenario contenu, ScenarioSource source) {
+    return enregistrerNouveau(titre, contenu, source, null, true);
+  }
+
+  private ScenarioResponse enregistrerNouveau(
+      String titre,
+      ContenuScenario contenu,
+      ScenarioSource source,
+      String projetSource,
+      boolean defautsValides) {
     valider(contenu);
     Scenario scenario =
         scenarios.save(
@@ -201,10 +256,13 @@ public class ScenarioService {
                 titre,
                 ScenarioStatus.BROUILLON,
                 source,
-                null,
+                projetSource,
                 null));
     Json json = mapper.versJson(contenu);
-    ScenarioVersion version = versions.save(nouvelleVersion(scenario.id(), 1, json));
+    ScenarioVersion version =
+        versions.save(
+            new ScenarioVersion(
+                null, scenario.id(), 1, json, mapper.empreinte(json), defautsValides, null, null));
     return mapper.versReponse(scenarios.findById(scenario.id()).orElseThrow(), version);
   }
 

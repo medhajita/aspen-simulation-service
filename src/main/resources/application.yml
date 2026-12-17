@@ -34,6 +34,10 @@ aspen:
     attente-max-file: 60s
     quota-par-heure: 10
 
+  # PMS (CLAUDE.md §11). demo : projet d'exemple ; intégration réelle à la fin.
+  pms:
+    mode: ${ASPEN_PMS_MODE:demo}
+
   # Autorisation (CLAUDE.md §10). dev : faux JWT et permissions ci-dessous ; l'implémentation
   # d'intégration (Security Service) arrive à la fin.
   autorisation:

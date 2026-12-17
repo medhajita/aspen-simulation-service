@@ -2,7 +2,9 @@ package fr.ece.simulation.scenario.controllers;
 
 import fr.ece.simulation.engine.ContenuScenario;
 import fr.ece.simulation.scenario.dtos.request.CreerScenarioRequest;
+import fr.ece.simulation.scenario.dtos.request.ImportPmsRequest;
 import fr.ece.simulation.scenario.dtos.request.ModifierScenarioRequest;
+import fr.ece.simulation.scenario.dtos.response.ImportPmsResponse;
 import fr.ece.simulation.scenario.dtos.response.ScenarioResponse;
 import fr.ece.simulation.scenario.services.ScenarioService;
 import fr.ece.simulation.security.services.ExigePermission;
@@ -46,6 +48,19 @@ public class ScenarioController {
   @ResponseStatus(HttpStatus.CREATED)
   public ScenarioResponse importer(@RequestBody ContenuScenario contenu) {
     return service.importer(contenu);
+  }
+
+  @Operation(
+      summary = "Importer un projet du PMS (brouillon à corriger + rapport d'import)",
+      description =
+          "Les valeurs par défaut (aléas, décisions, notation) et les hypothèses (unités, rôle"
+              + " polyvalent) doivent être confirmées : PUT avec defaultsValidated=true avant"
+              + " publication.")
+  @ExigePermission(Permission.SCENARIO_IMPORT)
+  @PostMapping("/import-pms")
+  @ResponseStatus(HttpStatus.CREATED)
+  public ImportPmsResponse importerPms(@RequestBody ImportPmsRequest requete) {
+    return service.importerPms(requete);
   }
 
   @Operation(summary = "Lister les scénarios de la classe")

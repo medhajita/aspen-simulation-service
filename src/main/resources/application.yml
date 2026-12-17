@@ -1,0 +1,38 @@
+server:
+  port: ${SECURITY_PORT:8190}
+
+spring:
+  application:
+    name: aspen-security-service
+
+security:
+  jwt:
+    # Keycloak local (ASPEN/docker/keycloak). Aucun secret : seule la clé publique (JWKS) est lue.
+    issuer: ${SECURITY_JWT_ISSUER:http://localhost:8180/realms/aspen}
+    jwk-set-uri: ${SECURITY_JWT_JWKS:http://localhost:8180/realms/aspen/protocol/openid-connect/certs}
+    audience: security-service
+  # Rôles du fournisseur d'identité vers permissions. Les rôles ne vivent qu'ici : le service de
+  # simulation ne connaît que des permissions (CLAUDE.md §10).
+  roles:
+    etudiant:
+      - scenario.read
+      - simulation.start
+      - simulation.read
+      - simulation.advance
+      - simulation.replay
+      - decision.create
+      - decision.confirm
+      - decision.cancel
+      - ai.interpret
+      - score.read
+    enseignant:
+      - scenario.create
+      - scenario.read
+      - scenario.update
+      - scenario.publish
+      - scenario.archive
+      - scenario.import
+      - simulation.read
+      - simulation.replay
+      - score.read
+      - class.read

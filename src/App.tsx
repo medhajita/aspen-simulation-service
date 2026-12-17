@@ -1,36 +1,43 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
-import ActivitiesPage from './pages/ActivitiesPage'
-import BudgetsPage from './pages/BudgetsPage'
-import DashboardPage from './pages/DashboardPage'
-import DecisionsPage from './pages/DecisionsPage'
+import { useAuth } from './hooks/useAuth'
+import ProjetsPage from './pages/etudiant/ProjetsPage'
+import SimulationPage from './pages/etudiant/SimulationPage'
+import TableauDeBordPage from './pages/etudiant/TableauDeBordPage'
 import LoginPage from './pages/LoginPage'
-import ResourcesPage from './pages/ResourcesPage'
-import RisksPage from './pages/RisksPage'
-import ScenarioEditorPage from './pages/ScenarioEditorPage'
-import ScenariosPage from './pages/ScenariosPage'
-import SimulationPage from './pages/SimulationPage'
+import ClassePage from './pages/professeur/ClassePage'
+import DetailPage from './pages/professeur/DetailPage'
+import EditeurPage from './pages/professeur/EditeurPage'
+import ScenariosPage from './pages/professeur/ScenariosPage'
 
 export default function App() {
+  const { user } = useAuth()
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route element={<ProtectedRoute />}>
+      <Route path="/login" element={<LoginPage role="etudiant" />} />
+      <Route path="/login/professeur" element={<LoginPage role="professeur" />} />
+
+      <Route path="/etudiant" element={<ProtectedRoute role="etudiant" />}>
         <Route element={<Layout />}>
-          <Route index element={<Navigate to="/scenarios" replace />} />
-          <Route path="scenarios" element={<ScenariosPage />} />
-          <Route path="scenarios/new" element={<ScenarioEditorPage />} />
-          <Route path="activities" element={<ActivitiesPage />} />
-          <Route path="resources" element={<ResourcesPage />} />
-          <Route path="budgets" element={<BudgetsPage />} />
-          <Route path="risks" element={<RisksPage />} />
-          <Route path="dashboard" element={<DashboardPage />} />
+          <Route index element={<Navigate to="projets" replace />} />
+          <Route path="projets" element={<ProjetsPage />} />
           <Route path="simulation" element={<SimulationPage />} />
-          <Route path="decisions" element={<DecisionsPage />} />
+          <Route path="tableau-de-bord" element={<TableauDeBordPage />} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/scenarios" replace />} />
+
+      <Route path="/professeur" element={<ProtectedRoute role="professeur" />}>
+        <Route element={<Layout />}>
+          <Route index element={<Navigate to="scenarios" replace />} />
+          <Route path="scenarios" element={<ScenariosPage />} />
+          <Route path="scenarios/nouveau" element={<EditeurPage />} />
+          <Route path="scenarios/:id" element={<DetailPage />} />
+          <Route path="classe" element={<ClassePage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to={user ? `/${user.role}` : '/login'} replace />} />
     </Routes>
   )
 }

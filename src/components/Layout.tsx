@@ -1,18 +1,19 @@
-import { BarChart3, FolderKanban, ListChecks, LogOut, Moon, Play, Rocket, Scale, ShieldAlert, Sun, Users, Wallet } from 'lucide-react'
+import { BarChart3, FolderKanban, GraduationCap, LogOut, Moon, Play, Rocket, School, Sun, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme'
 
-const navItems = [
-  { to: '/scenarios', label: 'Scénarios', icon: FolderKanban },
-  { to: '/activities', label: 'Activités', icon: ListChecks },
-  { to: '/resources', label: 'Ressources', icon: Users },
-  { to: '/budgets', label: 'Budgets', icon: Wallet },
-  { to: '/risks', label: 'Risques', icon: ShieldAlert },
-  { to: '/simulation', label: 'Simulation', icon: Play },
-  { to: '/decisions', label: 'Décisions', icon: Scale },
-  { to: '/dashboard', label: 'Tableau de bord', icon: BarChart3 },
-]
+const NAV = {
+  etudiant: [
+    { to: '/etudiant/projets', label: 'Projets', icon: FolderKanban },
+    { to: '/etudiant/simulation', label: 'Ma simulation', icon: Play },
+    { to: '/etudiant/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3 },
+  ],
+  professeur: [
+    { to: '/professeur/scenarios', label: 'Scénarios', icon: FolderKanban },
+    { to: '/professeur/classe', label: 'Ma classe', icon: Users },
+  ],
+}
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -25,10 +26,12 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
+  const navItems = NAV[user?.role ?? 'etudiant']
+  const RoleIcon = user?.role === 'professeur' ? School : GraduationCap
 
   const handleLogout = () => {
     logout()
-    navigate('/login')
+    navigate(user?.role === 'professeur' ? '/login/professeur' : '/login')
   }
 
   return (
@@ -55,7 +58,7 @@ export default function Layout() {
         </nav>
 
         <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
-          <p className="truncate px-2 text-sm font-medium">{user?.name}</p>
+          <p className="flex items-center gap-2 truncate px-2 text-sm font-medium"><RoleIcon size={14} />{user?.role === 'professeur' ? 'Professeur' : 'Étudiant'}</p>
           <p className="truncate px-2 text-xs text-slate-500">{user?.organisation}</p>
         </div>
       </aside>

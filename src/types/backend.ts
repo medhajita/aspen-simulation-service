@@ -35,14 +35,19 @@ export interface ContenuScenario {
   calendrier: { duree: number }
   taches: { id: string; nom: string; effort: number; roleRequis: string; dependances: string[] }[]
   personnes: { id: string; nom: string; role: string; coutParJour: number }[]
+  aleas?: { id: string; type: string; probabilite: number; valeur: number }[]
+  modelesDecision?: { type: string; cout: number; baisseQualite: number; baisseSatisfaction: number }[]
+  notation?: { delai: number; budget: number; qualite: number; satisfaction: number }
 }
+
+export interface RapportImport { rejets: string[]; hypotheses: string[]; defauts: string[] }
 
 export interface Scenario {
   id: string
   title: string
   status: 'BROUILLON' | 'PUBLIE' | 'ARCHIVE'
   source: string
-  latestVersion: { id: string; versionNumber: number; content: ContenuScenario } | null
+  latestVersion: { id: string; versionNumber: number; defaultsValidated?: boolean; content: ContenuScenario } | null
 }
 
 export type Commande = { type: string; [champ: string]: unknown }

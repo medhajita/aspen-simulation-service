@@ -1,9 +1,9 @@
 import { createContext } from 'react'
-import type { User } from '../types/auth'
+import type { Role, User } from '../types/auth'
 
 export interface AuthContextValue {
   user: User | null
-  login: (utilisateur: string, organisation: string) => Promise<void>
+  login: (role: Role, organisation: string) => Promise<void>
   logout: () => void
 }
 

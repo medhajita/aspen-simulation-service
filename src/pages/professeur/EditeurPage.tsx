@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Erreur from '../components/Erreur'
-import { carte } from '../components/Contexte'
-import { messageErreur } from '../services/api'
-import { scenarioApi } from '../services/backend'
+import Erreur from '../../components/Erreur'
+import { carte, champ } from '../../components/ui'
+import { messageErreur } from '../../services/api'
+import { scenarioApi } from '../../services/backend'
 
-const champ = 'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950'
+
 type T = { id: string; nom: string; effort: number; roleRequis: string; dependances: string }
 type P = { id: string; nom: string; role: string; coutParJour: number; tacheId: string }
 
@@ -53,7 +53,7 @@ export default function ScenarioEditorPage() {
         affectationsInitiales: personnes.filter((p) => p.tacheId).map((p) => ({ personneId: p.id, tacheId: p.tacheId })),
         ...DEFAUTS,
       }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['scenarios'] }); navigate('/scenarios') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['scenarios'] }); navigate('/professeur/scenarios') },
     onError: (e) => setErreur(messageErreur(e)),
   })
 

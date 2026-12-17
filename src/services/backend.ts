@@ -1,5 +1,5 @@
 import type {
-  Commande, Decision, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
+  Commande, Decision, RapportImport, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
 } from '../types/backend'
 import { api } from './api'
 
@@ -9,6 +9,12 @@ export const scenarioApi = {
   lister: async () => (await api.get<Scenario[]>('/scenarios')).data,
   importer: async (json: unknown) => (await api.post<Scenario>('/scenarios/import', json)).data,
   publier: async (id: string) => (await api.post<Scenario>(`/scenarios/${id}/publish`)).data,
+  lire: async (id: string) => (await api.get<Scenario>(`/scenarios/${id}`)).data,
+  validerDefauts: async (id: string) => (await api.put<Scenario>(`/scenarios/${id}`, { defaultsValidated: true })).data,
+  projetsPms: async () => (await api.get<{ id: string; nom: string }[]>('/pms/projects')).data,
+  importerPms: async (projectId: string) =>
+    (await api.post<{ scenario: Scenario; rapport: RapportImport }>('/scenarios/import-pms', { projectId })).data,
+  stats: async (id: string) => (await api.get<Record<string, number | null>>(`/projections/scenarios/${id}/stats`)).data,
   archiver: async (id: string) => (await api.post<Scenario>(`/scenarios/${id}/archive`)).data,
 }
 
@@ -40,4 +46,8 @@ export const iaApi = {
   soumettre: async (simulationId: string, text: string) =>
     (await api.post<{ jobId: string }>('/ai/interpretations', { simulationId, text })).data.jobId,
   lire: async (jobId: string) => (await api.get<Job>(`/ai/interpretations/${jobId}`)).data,
+}
+
+export const classeApi = {
+  vue: async () => (await api.get<Record<string, number | null>>('/projections/class-overview')).data,
 }

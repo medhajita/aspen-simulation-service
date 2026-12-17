@@ -178,6 +178,15 @@ public class ScenarioService {
         .orElseThrow(() -> new IllegalStateException("version inconnue : " + versionId));
   }
 
+  /** Scénario auquel appartient une version. */
+  @Transactional(readOnly = true)
+  public UUID scenarioDeVersion(UUID versionId) {
+    return versions
+        .findById(versionId)
+        .map(ScenarioVersion::scenarioId)
+        .orElseThrow(() -> new IllegalStateException("version inconnue : " + versionId));
+  }
+
   // --- Interne -------------------------------------------------------------------------------
 
   private ScenarioResponse enregistrerNouveau(

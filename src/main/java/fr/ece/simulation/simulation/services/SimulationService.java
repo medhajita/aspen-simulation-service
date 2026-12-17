@@ -11,6 +11,7 @@ import fr.ece.simulation.security.services.UtilisateurCourant;
 import fr.ece.simulation.shared.exceptions.ConflitException;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
 import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
+import fr.ece.simulation.shared.outbox.Outbox;
 import fr.ece.simulation.simulation.dtos.request.DemarrerSimulationRequest;
 import fr.ece.simulation.simulation.dtos.response.JourResponse;
 import fr.ece.simulation.simulation.dtos.response.RejeuResponse;
@@ -39,6 +40,7 @@ public class SimulationService {
   private final ScenarioService scenarios;
   private final DecisionsDuJour decisions;
   private final UtilisateurCourant utilisateur;
+  private final Outbox outbox;
   private final SecureRandom hasard = new SecureRandom();
 
   public SimulationService(
@@ -47,13 +49,15 @@ public class SimulationService {
       SimulationMapper mapper,
       ScenarioService scenarios,
       DecisionsDuJour decisions,
-      UtilisateurCourant utilisateur) {
+      UtilisateurCourant utilisateur,
+      Outbox outbox) {
     this.simulations = simulations;
     this.jours = jours;
     this.mapper = mapper;
     this.scenarios = scenarios;
     this.decisions = decisions;
     this.utilisateur = utilisateur;
+    this.outbox = outbox;
   }
 
   /** Démarre sur la dernière version publiée et enregistre le jour 0. */
@@ -80,7 +84,9 @@ public class SimulationService {
                 null,
                 null));
     enregistrerJour(simulation.id(), etat);
-    return mapper.versReponse(simulations.findById(simulation.id()).orElseThrow(), etat);
+    Simulation creee = simulations.findById(simulation.id()).orElseThrow();
+    publier(EvenementSimulation.DEMARREE, creee, requete.scenarioId(), etat, version.contenu());
+    return mapper.versReponse(creee, etat);
   }
 
   @Transactional(readOnly = true)
@@ -146,6 +152,12 @@ public class SimulationService {
                 simulation.stateVersion(),
                 suivant.score() == null ? null : mapper.versJson(suivant.score()),
                 simulation.createdAt()));
+    publier(
+        EvenementSimulation.JOUR_AVANCE,
+        avancee,
+        scenarios.scenarioDeVersion(simulation.scenarioVersionId()),
+        suivant,
+        contenu);
     return mapper.versReponse(avancee, suivant);
   }
 
@@ -216,6 +228,34 @@ public class SimulationService {
   }
 
   // --- Interne -------------------------------------------------------------------------------
+
+  private void publier(
+      String type, Simulation s, UUID scenarioId, EtatSimulation etat, ContenuScenario contenu) {
+    int total = contenu.taches().stream().mapToInt(t -> t.effort() * 2).sum();
+    int reste = etat.taches().stream().mapToInt(EtatSimulation.EtatTache::resteDemiJours).sum();
+    int avancement = total == 0 ? 100 : Math.max(0, (total - reste) * 100 / total);
+    outbox.publier(
+        EvenementSimulation.AGREGAT,
+        s.id(),
+        type,
+        new EvenementSimulation(
+            s.id(),
+            s.organizationId(),
+            s.studentId(),
+            scenarioId,
+            s.scenarioVersionId(),
+            s.stateVersion(),
+            etat.jour(),
+            s.status().name(),
+            etat.cout(),
+            contenu.metadonnees().budget(),
+            etat.qualite(),
+            etat.satisfaction(),
+            etat.echeance(),
+            avancement,
+            etat.evenements(),
+            etat.score()));
+  }
 
   private void enregistrerJour(UUID simulationId, EtatSimulation etat) {
     jours.save(

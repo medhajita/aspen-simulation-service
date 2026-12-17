@@ -1,6 +1,8 @@
 package fr.ece.simulation.simulation.controllers;
 
 import fr.ece.simulation.engine.EtatSimulation;
+import fr.ece.simulation.security.services.ExigePermission;
+import fr.ece.simulation.security.services.Permission;
 import fr.ece.simulation.security.services.UtilisateurCourant;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
 import fr.ece.simulation.shared.web.Idempotence;
@@ -48,6 +50,7 @@ public class SimulationController {
   @ApiResponse(
       responseCode = "201",
       content = @Content(schema = @Schema(implementation = SimulationResponse.class)))
+  @ExigePermission(Permission.SIMULATION_START)
   @PostMapping
   public ResponseEntity<?> demarrer(
       @RequestBody DemarrerSimulationRequest requete,
@@ -62,6 +65,7 @@ public class SimulationController {
   }
 
   @Operation(summary = "Lire une simulation et l'état du jour courant")
+  @ExigePermission(Permission.SIMULATION_READ)
   @GetMapping("/{id}")
   public ResponseEntity<SimulationResponse> lire(@PathVariable UUID id) {
     return avecEtag(HttpStatus.OK, service.lire(id));
@@ -75,6 +79,7 @@ public class SimulationController {
   @ApiResponse(
       responseCode = "200",
       content = @Content(schema = @Schema(implementation = SimulationResponse.class)))
+  @ExigePermission(Permission.SIMULATION_ADVANCE)
   @PostMapping("/{id}/advance")
   public ResponseEntity<?> avancer(
       @PathVariable UUID id,
@@ -91,18 +96,21 @@ public class SimulationController {
   }
 
   @Operation(summary = "Lire l'état enregistré d'un jour")
+  @ExigePermission(Permission.SIMULATION_READ)
   @GetMapping("/{id}/days/{day}")
   public JourResponse jour(@PathVariable UUID id, @PathVariable int day) {
     return service.jour(id, day);
   }
 
   @Operation(summary = "Score final (409 tant que la simulation n'est pas terminée)")
+  @ExigePermission(Permission.SCORE_READ)
   @GetMapping("/{id}/score")
   public EtatSimulation.Score score(@PathVariable UUID id) {
     return service.score(id);
   }
 
   @Operation(summary = "Rejouer la simulation sans IA et comparer aux jours enregistrés")
+  @ExigePermission(Permission.SIMULATION_REPLAY)
   @PostMapping("/{id}/replay")
   public RejeuResponse rejouer(@PathVariable UUID id) {
     return service.rejouer(id);

@@ -1,8 +1,10 @@
 package fr.ece.simulation.shared.web;
 
+import fr.ece.simulation.shared.exceptions.AccesRefuseException;
 import fr.ece.simulation.shared.exceptions.ConflitException;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
 import fr.ece.simulation.shared.exceptions.ExpireException;
+import fr.ece.simulation.shared.exceptions.NonAuthentifieException;
 import fr.ece.simulation.shared.exceptions.QuotaDepasseException;
 import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
 import fr.ece.simulation.shared.exceptions.ServiceIndisponibleException;
@@ -19,6 +21,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /** Traduit les exceptions métier en réponses RFC 9457 (ProblemDetail). */
 @RestControllerAdvice
 public class GestionnaireErreurs {
+
+  @ExceptionHandler(NonAuthentifieException.class)
+  ProblemDetail nonAuthentifie(NonAuthentifieException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+  }
+
+  @ExceptionHandler(AccesRefuseException.class)
+  ProblemDetail refuse(AccesRefuseException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+  }
 
   @ExceptionHandler(RessourceIntrouvableException.class)
   ProblemDetail introuvable(RessourceIntrouvableException e) {

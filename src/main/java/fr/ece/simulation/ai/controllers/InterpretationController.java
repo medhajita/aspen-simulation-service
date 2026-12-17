@@ -4,6 +4,8 @@ import fr.ece.simulation.ai.dtos.request.InterpretationRequest;
 import fr.ece.simulation.ai.dtos.response.JobAccepteResponse;
 import fr.ece.simulation.ai.dtos.response.JobResponse;
 import fr.ece.simulation.ai.services.AiJobService;
+import fr.ece.simulation.security.services.ExigePermission;
+import fr.ece.simulation.security.services.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
@@ -30,6 +32,7 @@ public class InterpretationController {
   @Operation(
       summary = "Interpréter un texte libre (500 caractères max) : 202 + jobId",
       description = "429 si le quota est dépassé ou si une requête est déjà en cours.")
+  @ExigePermission(Permission.AI_INTERPRET)
   @PostMapping
   @ResponseStatus(HttpStatus.ACCEPTED)
   public JobAccepteResponse soumettre(@RequestBody InterpretationRequest requete) {
@@ -37,6 +40,7 @@ public class InterpretationController {
   }
 
   @Operation(summary = "Lire un job d'interprétation (à interroger toutes les 2 s)")
+  @ExigePermission(Permission.AI_INTERPRET)
   @GetMapping("/{id}")
   public JobResponse lire(@PathVariable UUID id) {
     return service.lire(id);

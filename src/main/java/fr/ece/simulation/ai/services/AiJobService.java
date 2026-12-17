@@ -113,7 +113,7 @@ public class AiJobService {
         jobs.save(
             new AiJob(
                 null, ctx.simulationId(), etudiant, texte, AiJobStatus.QUEUED, null, 0, null));
-    file.submit(() -> traiter(job.id()));
+    file.submit(utilisateur.lier(() -> traiter(job.id())));
     return new JobAccepteResponse(job.id());
   }
 

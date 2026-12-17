@@ -33,3 +33,13 @@ aspen:
     delai-global: 120s
     attente-max-file: 60s
     quota-par-heure: 10
+
+  # Autorisation (CLAUDE.md §10). dev : faux JWT et permissions ci-dessous ; l'implémentation
+  # d'intégration (Security Service) arrive à la fin.
+  autorisation:
+    mode: ${ASPEN_AUTORISATION_MODE:dev}
+  dev:
+    # Utilisateurs de test (sub du faux JWT) et leurs permissions. Jamais de rôle.
+    utilisateurs:
+      enseignant-dev: scenario.create, scenario.read, scenario.update, scenario.publish, scenario.archive, scenario.import, simulation.read, simulation.replay, score.read, class.read
+      etudiant-dev: scenario.read, simulation.start, simulation.read, simulation.advance, simulation.replay, decision.create, decision.confirm, decision.cancel, ai.interpret, score.read

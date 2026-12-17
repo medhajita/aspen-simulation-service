@@ -5,6 +5,8 @@ import fr.ece.simulation.scenario.dtos.request.CreerScenarioRequest;
 import fr.ece.simulation.scenario.dtos.request.ModifierScenarioRequest;
 import fr.ece.simulation.scenario.dtos.response.ScenarioResponse;
 import fr.ece.simulation.scenario.services.ScenarioService;
+import fr.ece.simulation.security.services.ExigePermission;
+import fr.ece.simulation.security.services.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -31,6 +33,7 @@ public class ScenarioController {
   }
 
   @Operation(summary = "Créer un scénario (brouillon, version 1)")
+  @ExigePermission(Permission.SCENARIO_CREATE)
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public ScenarioResponse creer(@RequestBody CreerScenarioRequest requete) {
@@ -38,6 +41,7 @@ public class ScenarioController {
   }
 
   @Operation(summary = "Importer un scénario depuis un fichier JSON (brouillon, version 1)")
+  @ExigePermission(Permission.SCENARIO_IMPORT)
   @PostMapping("/import")
   @ResponseStatus(HttpStatus.CREATED)
   public ScenarioResponse importer(@RequestBody ContenuScenario contenu) {
@@ -45,12 +49,14 @@ public class ScenarioController {
   }
 
   @Operation(summary = "Lister les scénarios de la classe")
+  @ExigePermission(Permission.SCENARIO_READ)
   @GetMapping
   public List<ScenarioResponse> lister() {
     return service.lister();
   }
 
   @Operation(summary = "Lire un scénario et sa dernière version")
+  @ExigePermission(Permission.SCENARIO_READ)
   @GetMapping("/{id}")
   public ScenarioResponse lire(@PathVariable UUID id) {
     return service.lire(id);
@@ -61,6 +67,7 @@ public class ScenarioController {
       description =
           "Un nouveau contenu remplace le brouillon, ou crée une nouvelle version si la dernière"
               + " est publiée.")
+  @ExigePermission(Permission.SCENARIO_UPDATE)
   @PutMapping("/{id}")
   public ScenarioResponse modifier(
       @PathVariable UUID id, @RequestBody ModifierScenarioRequest requete) {
@@ -68,12 +75,14 @@ public class ScenarioController {
   }
 
   @Operation(summary = "Publier la dernière version")
+  @ExigePermission(Permission.SCENARIO_PUBLISH)
   @PostMapping("/{id}/publish")
   public ScenarioResponse publier(@PathVariable UUID id) {
     return service.publier(id);
   }
 
   @Operation(summary = "Archiver un scénario")
+  @ExigePermission(Permission.SCENARIO_ARCHIVE)
   @PostMapping("/{id}/archive")
   public ScenarioResponse archiver(@PathVariable UUID id) {
     return service.archiver(id);

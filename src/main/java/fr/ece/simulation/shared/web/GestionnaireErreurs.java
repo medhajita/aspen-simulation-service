@@ -2,6 +2,7 @@ package fr.ece.simulation.shared.web;
 
 import fr.ece.simulation.shared.exceptions.ConflitException;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
+import fr.ece.simulation.shared.exceptions.ExpireException;
 import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
 import java.util.List;
 import org.springframework.core.NestedExceptionUtils;
@@ -20,6 +21,11 @@ public class GestionnaireErreurs {
   @ExceptionHandler(RessourceIntrouvableException.class)
   ProblemDetail introuvable(RessourceIntrouvableException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+  }
+
+  @ExceptionHandler(ExpireException.class)
+  ProblemDetail expire(ExpireException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, e.getMessage());
   }
 
   @ExceptionHandler(ConflitException.class)

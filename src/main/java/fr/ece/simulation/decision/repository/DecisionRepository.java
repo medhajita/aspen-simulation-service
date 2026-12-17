@@ -10,4 +10,6 @@ public interface DecisionRepository extends ListCrudRepository<Decision, UUID> {
 
   List<Decision> findBySimulationIdAndApplyOnDayAndStatusOrderByCreatedAt(
       UUID simulationId, int applyOnDay, DecisionStatus status);
+
+  List<Decision> findBySimulationIdOrderByCreatedAt(UUID simulationId);
 }

@@ -192,6 +192,29 @@ public class SimulationService {
     return new RejeuResponse(true, enregistres.size(), null);
   }
 
+  /** Ce qu'il faut pour valider une décision : état courant, scénario et graine (usage interne). */
+  public record Contexte(
+      UUID simulationId,
+      SimulationStatus status,
+      int jourCourant,
+      long stateVersion,
+      long graine,
+      EtatSimulation etat,
+      ContenuScenario contenu) {}
+
+  @Transactional(readOnly = true)
+  public Contexte contexte(UUID id) {
+    Simulation s = trouver(id);
+    return new Contexte(
+        s.id(),
+        s.status(),
+        s.currentDay(),
+        s.stateVersion(),
+        s.seed(),
+        etatDuJour(id, s.currentDay()),
+        scenarios.contenuDeVersion(s.scenarioVersionId()));
+  }
+
   // --- Interne -------------------------------------------------------------------------------
 
   private void enregistrerJour(UUID simulationId, EtatSimulation etat) {

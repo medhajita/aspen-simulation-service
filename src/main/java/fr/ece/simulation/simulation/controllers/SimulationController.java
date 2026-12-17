@@ -1,14 +1,20 @@
 package fr.ece.simulation.simulation.controllers;
 
 import fr.ece.simulation.engine.EtatSimulation;
+import fr.ece.simulation.security.services.UtilisateurCourant;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
+import fr.ece.simulation.shared.web.Idempotence;
 import fr.ece.simulation.simulation.dtos.request.DemarrerSimulationRequest;
 import fr.ece.simulation.simulation.dtos.response.JourResponse;
 import fr.ece.simulation.simulation.dtos.response.RejeuResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResponse;
 import fr.ece.simulation.simulation.services.SimulationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -28,16 +34,31 @@ import org.springframework.web.bind.annotation.RestController;
 public class SimulationController {
 
   private final SimulationService service;
+  private final Idempotence idempotence;
+  private final UtilisateurCourant utilisateur;
 
-  public SimulationController(SimulationService service) {
+  public SimulationController(
+      SimulationService service, Idempotence idempotence, UtilisateurCourant utilisateur) {
     this.service = service;
+    this.idempotence = idempotence;
+    this.utilisateur = utilisateur;
   }
 
   @Operation(summary = "Démarrer une simulation sur la dernière version publiée d'un scénario")
+  @ApiResponse(
+      responseCode = "201",
+      content = @Content(schema = @Schema(implementation = SimulationResponse.class)))
   @PostMapping
-  public ResponseEntity<SimulationResponse> demarrer(
-      @RequestBody DemarrerSimulationRequest requete) {
-    return avecEtag(HttpStatus.CREATED, service.demarrer(requete));
+  public ResponseEntity<?> demarrer(
+      @RequestBody DemarrerSimulationRequest requete,
+      @RequestHeader(value = Idempotence.EN_TETE, required = false) String cle,
+      HttpServletRequest http) {
+    return idempotence.executer(
+        utilisateur.id(),
+        http,
+        cle,
+        requete,
+        () -> avecEtag(HttpStatus.CREATED, service.demarrer(requete)));
   }
 
   @Operation(summary = "Lire une simulation et l'état du jour courant")
@@ -48,12 +69,25 @@ public class SimulationController {
 
   @Operation(
       summary = "Passer au jour suivant",
-      description = "En-tête If-Match facultatif (ETag reçu) : 409 si l'état a changé.")
+      description =
+          "En-têtes facultatifs : If-Match (ETag reçu, 409 si l'état a changé) et"
+              + " Idempotency-Key.")
+  @ApiResponse(
+      responseCode = "200",
+      content = @Content(schema = @Schema(implementation = SimulationResponse.class)))
   @PostMapping("/{id}/advance")
-  public ResponseEntity<SimulationResponse> avancer(
+  public ResponseEntity<?> avancer(
       @PathVariable UUID id,
-      @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
-    return avecEtag(HttpStatus.OK, service.avancer(id, version(ifMatch)));
+      @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
+      @RequestHeader(value = Idempotence.EN_TETE, required = false) String cle,
+      HttpServletRequest http) {
+    Long attendue = version(ifMatch);
+    return idempotence.executer(
+        utilisateur.id(),
+        http,
+        cle,
+        attendue,
+        () -> avecEtag(HttpStatus.OK, service.avancer(id, attendue)));
   }
 
   @Operation(summary = "Lire l'état enregistré d'un jour")

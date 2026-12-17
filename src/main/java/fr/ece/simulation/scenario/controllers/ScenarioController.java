@@ -1,0 +1,81 @@
+package fr.ece.simulation.scenario.controllers;
+
+import fr.ece.simulation.engine.ContenuScenario;
+import fr.ece.simulation.scenario.dtos.request.CreerScenarioRequest;
+import fr.ece.simulation.scenario.dtos.request.ModifierScenarioRequest;
+import fr.ece.simulation.scenario.dtos.response.ScenarioResponse;
+import fr.ece.simulation.scenario.services.ScenarioService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Scénarios")
+@RestController
+@RequestMapping("/api/v1/scenarios")
+public class ScenarioController {
+
+  private final ScenarioService service;
+
+  public ScenarioController(ScenarioService service) {
+    this.service = service;
+  }
+
+  @Operation(summary = "Créer un scénario (brouillon, version 1)")
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public ScenarioResponse creer(@RequestBody CreerScenarioRequest requete) {
+    return service.creer(requete);
+  }
+
+  @Operation(summary = "Importer un scénario depuis un fichier JSON (brouillon, version 1)")
+  @PostMapping("/import")
+  @ResponseStatus(HttpStatus.CREATED)
+  public ScenarioResponse importer(@RequestBody ContenuScenario contenu) {
+    return service.importer(contenu);
+  }
+
+  @Operation(summary = "Lister les scénarios de la classe")
+  @GetMapping
+  public List<ScenarioResponse> lister() {
+    return service.lister();
+  }
+
+  @Operation(summary = "Lire un scénario et sa dernière version")
+  @GetMapping("/{id}")
+  public ScenarioResponse lire(@PathVariable UUID id) {
+    return service.lire(id);
+  }
+
+  @Operation(
+      summary = "Modifier un scénario",
+      description =
+          "Un nouveau contenu remplace le brouillon, ou crée une nouvelle version si la dernière"
+              + " est publiée.")
+  @PutMapping("/{id}")
+  public ScenarioResponse modifier(
+      @PathVariable UUID id, @RequestBody ModifierScenarioRequest requete) {
+    return service.modifier(id, requete);
+  }
+
+  @Operation(summary = "Publier la dernière version")
+  @PostMapping("/{id}/publish")
+  public ScenarioResponse publier(@PathVariable UUID id) {
+    return service.publier(id);
+  }
+
+  @Operation(summary = "Archiver un scénario")
+  @PostMapping("/{id}/archive")
+  public ScenarioResponse archiver(@PathVariable UUID id) {
+    return service.archiver(id);
+  }
+}

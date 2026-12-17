@@ -24,11 +24,19 @@ public record ContenuScenario(
     Objects.requireNonNull(metadonnees, "metadonnees");
     Objects.requireNonNull(calendrier, "calendrier");
     Objects.requireNonNull(notation, "notation");
-    taches = List.copyOf(taches);
-    personnes = List.copyOf(personnes);
-    affectationsInitiales = List.copyOf(affectationsInitiales);
-    aleas = List.copyOf(aleas);
-    modelesDecision = List.copyOf(modelesDecision);
+    taches = liste(taches, "taches");
+    personnes = liste(personnes, "personnes");
+    affectationsInitiales = liste(affectationsInitiales, "affectationsInitiales");
+    aleas = liste(aleas, "aleas");
+    modelesDecision = liste(modelesDecision, "modelesDecision");
+  }
+
+  private static <T> List<T> liste(List<T> valeurs, String nom) {
+    Objects.requireNonNull(valeurs, nom + " est obligatoire");
+    if (valeurs.stream().anyMatch(Objects::isNull)) {
+      throw new IllegalArgumentException(nom + " contient un élément vide");
+    }
+    return List.copyOf(valeurs);
   }
 
   public Optional<Tache> tache(String id) {
@@ -70,7 +78,7 @@ public record ContenuScenario(
       if (effort <= 0) {
         throw new IllegalArgumentException("l'effort doit être positif : " + id);
       }
-      dependances = List.copyOf(dependances);
+      dependances = dependances == null ? List.of() : List.copyOf(dependances);
     }
   }
 

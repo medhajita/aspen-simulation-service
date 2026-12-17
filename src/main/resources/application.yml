@@ -5,6 +5,13 @@
 spring:
   application:
     name: aspen-simulation-service
+  ai:
+    ollama:
+      # Ollama reste local (CLAUDE.md §9) ; URL configurable.
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  http:
+    clients:
+      connect-timeout: 3s
   flyway:
     # Le schéma ne vient que des migrations Flyway (src/main/resources/db/migration).
     locations: classpath:db/migration
@@ -14,3 +21,29 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+# IA (CLAUDE.md §9). simulee : réponses prédéfinies (CI, développeurs sans GPU) ; ollama : local.
+aspen:
+  ia:
+    mode: ${ASPEN_IA_MODE:simulee}
+    modele-principal: qwen3:8b
+    modele-secours: qwen3:4b
+    delai-principal: 60s
+    delai-secours: 30s
+    delai-global: 120s
+    attente-max-file: 60s
+    quota-par-heure: 10
+
+  # PMS (CLAUDE.md §11). demo : projet d'exemple ; intégration réelle à la fin.
+  pms:
+    mode: ${ASPEN_PMS_MODE:demo}
+
+  # Autorisation (CLAUDE.md §10). dev : faux JWT et permissions ci-dessous ; l'implémentation
+  # d'intégration (Security Service) arrive à la fin.
+  autorisation:
+    mode: ${ASPEN_AUTORISATION_MODE:dev}
+  dev:
+    # Utilisateurs de test (sub du faux JWT) et leurs permissions. Jamais de rôle.
+    utilisateurs:
+      enseignant-dev: scenario.create, scenario.read, scenario.update, scenario.publish, scenario.archive, scenario.import, simulation.read, simulation.replay, score.read, class.read
+      etudiant-dev: scenario.read, simulation.start, simulation.read, simulation.advance, simulation.replay, decision.create, decision.confirm, decision.cancel, ai.interpret, score.read

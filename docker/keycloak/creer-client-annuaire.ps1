@@ -2,7 +2,7 @@
 # utilise par le Security Service pour lister les comptes d'une classe.
 # Le secret est genere, ecrit dans ASPEN-SECURITY\.env (ignore par Git) et jamais affiche.
 param([string]$Keycloak = 'http://localhost:8180', [string]$Realm = 'aspen',
-      [string]$EnvSecurity = '..\..\..\ASPEN-SECURITY\.env')
+      [string]$EnvSecurity = '..\..\security\.env')
 $ErrorActionPreference = 'Stop'
 $racine = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $admin = (Get-Content (Join-Path $racine '.env') | Where-Object { $_ -match '^KEYCLOAK_ADMIN_PASSWORD=' }) -replace '^KEYCLOAK_ADMIN_PASSWORD=', ''

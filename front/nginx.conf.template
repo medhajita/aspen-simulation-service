@@ -1,3 +1,9 @@
+# Schéma vu par le client (le tunnel ou le proxy en amont donne X-Forwarded-Proto).
+map $http_x_forwarded_proto $schema_public {
+  default $http_x_forwarded_proto;
+  ""      $scheme;
+}
+
 server {
   listen 80;
   root /usr/share/nginx/html;
@@ -8,8 +14,27 @@ server {
     proxy_pass ${ASPEN_API_URL};
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $schema_public;
     proxy_read_timeout 180s;
+  }
+
+  # Connexion : seul le realm aspen et ses ressources sont relayés vers Keycloak.
+  # La console d'administration et les autres realms ne sont pas exposés.
+  location /realms/aspen/ {
+    proxy_pass ${KEYCLOAK_URL};
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $schema_public;
+    proxy_buffer_size 16k;
+    proxy_buffers 8 16k;
+  }
+
+  location /resources/ {
+    proxy_pass ${KEYCLOAK_URL};
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Proto $schema_public;
   }
 
   # Application monopage : toute autre route renvoie index.html.

@@ -36,3 +36,4 @@ security:
       - simulation.replay
       - score.read
       - class.read
+      - class.manage

@@ -55,6 +55,13 @@ export const iaApi = {
 export const classeApi = {
   classes: async () => (await api.get<string[]>('/class/classes')).data,
   creerClasse: async (nom: string) => (await api.post<string[]>('/class/classes', { nom })).data,
+  renommerClasse: async (ancien: string, nom: string) =>
+    (await api.put<string[]>(`/class/classes/${encodeURIComponent(ancien)}`, { nom })).data,
+  supprimerClasse: async (nom: string) =>
+    (await api.delete<string[]>(`/class/classes/${encodeURIComponent(nom)}`)).data,
+  modifierEtudiant: async (id: string, m: { email?: string; classe?: string; motDePasse?: string }) =>
+    (await api.put<Etudiant>(`/class/students/${id}`, m)).data,
+  supprimerEtudiant: async (id: string) => { await api.delete(`/class/students/${id}`) },
   etudiants: async () => (await api.get<Etudiant[]>('/class/students')).data,
   creerEtudiant: async (e: { username: string; email: string; motDePasse: string; classe: string }) =>
     (await api.post<Etudiant>('/class/students', e)).data,

@@ -47,6 +47,8 @@ export function messageErreur(err: unknown): string {
   if (err instanceof AxiosError) {
     const statut = err.response?.status
     const detail = err.response?.data?.detail ?? err.response?.data?.message
+    // Annuaire de la classe indisponible : on n'accuse pas l'IA.
+    if (statut === 503 && detail && /annuaire/i.test(detail)) return detail
     if (statut && MESSAGES[statut]) return detail ? `${MESSAGES[statut]} (${detail})` : MESSAGES[statut]
     if (!err.response) return 'Backend injoignable.'
     return detail ?? `Erreur ${statut}.`

@@ -9,11 +9,33 @@ updates:
       spring-boot:
         patterns:
           - "org.springframework.boot*"
+  - package-ecosystem: maven
+    directory: /security
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      spring-boot:
+        patterns:
+          - "org.springframework.boot*"
+  - package-ecosystem: npm
+    directory: /front
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
   - package-ecosystem: docker
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /security
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /front
     schedule:
       interval: weekly

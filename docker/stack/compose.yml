@@ -1,7 +1,7 @@
 # Pile complète en conteneurs : front (nginx), backend, Security Service et Keycloak.
 # PostgreSQL (Neon) et MongoDB (Atlas) restent hébergés : leurs identifiants viennent de ../../.env.
 #
-#   Construire depuis les dépôts voisins (ASPEN, ASPEN-SECURITY, ASPEN-FRONT dans le même dossier) :
+#   Construire depuis les sous-dossiers du dépôt (security/ et front/) :
 #     docker compose --env-file ../../.env -f docker/stack/compose.yml up -d --build
 #   Ou tirer les images publiées sur ghcr.io (une fois la CI de chaque dépôt passée) :
 #     docker compose --env-file ../../.env -f docker/stack/compose.yml pull
@@ -27,7 +27,7 @@ services:
 
   security:
     image: ${ASPEN_REGISTRY:-ghcr.io/medhajita}/aspen-security-service:latest
-    build: ../../../ASPEN-SECURITY
+    build: ../../security
     depends_on: [keycloak]
     environment:
       SECURITY_JWT_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/aspen
@@ -60,7 +60,7 @@ services:
   front:
     image: ${ASPEN_REGISTRY:-ghcr.io/medhajita}/aspen-front:latest
     build:
-      context: ../../../ASPEN-FRONT
+      context: ../../front
       args:
         VITE_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
     depends_on: [backend]

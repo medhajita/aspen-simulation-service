@@ -1,4 +1,4 @@
-# Remet a zero les comptes etudiants du realm aspen et cree 5 classes (Msc Grp 1 a 5) de 5 etudiants
+﻿# Remet a zero les comptes etudiants du realm aspen et cree 5 classes (Msc Grp 1 a 5) de 5 etudiants
 # fictifs, emails prenom.nom@edu.ece.fr. Les classes sont attribuees a enseignant1.
 # Mots de passe temporaires aleatoires (changement obligatoire a la 1re connexion) ecrits dans
 # etudiants-ece.txt (ignore par Git), jamais affiches.

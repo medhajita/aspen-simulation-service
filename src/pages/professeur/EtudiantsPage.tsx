@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import Erreur from '../../components/Erreur'
+import Pagination from '../../components/Pagination'
 import { btnPrimaire, btnSecondaire, carte, champ } from '../../components/ui'
 import { messageErreur } from '../../services/api'
 import { classeApi } from '../../services/backend'
@@ -14,6 +15,7 @@ export default function EtudiantsPage() {
 
   const [nouvelleClasse, setNouvelleClasse] = useState('')
   const [form, setForm] = useState({ username: '', email: '', motDePasse: '', classe: '' })
+  const [page, setPage] = useState(1)
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState<string | null>(null)
 
@@ -44,6 +46,10 @@ export default function EtudiantsPage() {
       moyenne: finies.length ? Math.round(finies.reduce((t, s) => t + s.score!.total, 0) / finies.length) : null,
     }
   })
+  const TAILLE = 10
+  // Reste dans les bornes si la liste raccourcit.
+  const pageCourante = Math.min(page, Math.max(1, Math.ceil(lignes.length / TAILLE)))
+  const visibles = lignes.slice((pageCourante - 1) * TAILLE, pageCourante * TAILLE)
   const pret = form.username.trim() && form.email.trim() && form.motDePasse.length >= 8 && (form.classe || classes.data?.length)
 
   return (
@@ -88,7 +94,7 @@ export default function EtudiantsPage() {
             <tr><th className="py-2">Étudiant</th><th>Email</th><th>Classe</th><th>Tentatives</th><th>Terminées</th><th>Meilleur score</th><th>Score moyen</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {lignes.map((l) => (
+            {visibles.map((l) => (
               <tr key={l.id}>
                 <td className="py-2 font-medium">{l.nom}</td><td>{l.email ?? '—'}</td><td>{l.classe ?? '—'}</td>
                 <td>{l.tentatives}</td><td>{l.terminees}</td><td className="font-bold">{l.meilleur ?? '—'}</td><td>{l.moyenne ?? '—'}</td>
@@ -97,6 +103,7 @@ export default function EtudiantsPage() {
           </tbody>
         </table>
         {lignes.length === 0 && <p className="py-3 text-sm text-slate-500">Aucun étudiant dans tes classes.</p>}
+        <Pagination page={pageCourante} taille={TAILLE} total={lignes.length} onChange={setPage} />
       </section>
     </div>
   )

@@ -2,6 +2,9 @@ server:
   port: ${SECURITY_PORT:8190}
 
 spring:
+  web:
+    error:
+      include-message: always  # raisons métier lisibles (409 classe non vide, etc.), sans trace
   application:
     name: aspen-security-service
 

@@ -80,6 +80,86 @@ class AnnuaireKeycloak {
     return classes;
   }
 
+  /** Renomme une classe de l'enseignant et reporte le nouveau nom sur ses étudiants. */
+  List<String> renommerClasse(String enseignantId, String organisation, String ancien, String nouveau) {
+    Map<String, Object> u = utilisateur(enseignantId);
+    List<String> classes = new ArrayList<>(valeurs(u, "classes"));
+    classes.replaceAll(c -> c.equals(ancien) ? nouveau : c);
+    ecrireClasses(u, enseignantId, classes);
+    for (Membre m : etudiants(organisation, List.of(ancien))) {
+      Map<String, Object> e = utilisateur(m.id());
+      Map<String, List<String>> attributs = attributs(e);
+      attributs.put("class_id", List.of(nouveau));
+      e.put("attributes", attributs);
+      mettreAJour(m.id(), e);
+    }
+    return classes;
+  }
+
+  /** Retire une classe de l'enseignant. */
+  List<String> supprimerClasse(String enseignantId, String classe) {
+    Map<String, Object> u = utilisateur(enseignantId);
+    List<String> classes = new ArrayList<>(valeurs(u, "classes"));
+    classes.remove(classe);
+    ecrireClasses(u, enseignantId, classes);
+    return classes;
+  }
+
+  /** Un étudiant de l'organisation et de la classe données (null s'il n'existe pas). */
+  Membre etudiant(String organisation, String id, List<String> classes) {
+    return etudiants(organisation, classes).stream().filter(m -> m.id().equals(id)).findFirst().orElse(null);
+  }
+
+  /** Modifie email, classe et/ou mot de passe temporaire d'un étudiant. */
+  Membre modifierEtudiant(String id, String email, String classe, String motDePasse) {
+    Map<String, Object> e = utilisateur(id);
+    if (email != null) {
+      e.put("email", email);
+    }
+    if (classe != null) {
+      Map<String, List<String>> attributs = attributs(e);
+      attributs.put("class_id", List.of(classe));
+      e.put("attributes", attributs);
+    }
+    mettreAJour(id, e);
+    if (motDePasse != null) {
+      http.put()
+          .uri(admin("/users/" + id + "/reset-password"))
+          .header("Authorization", "Bearer " + jeton())
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(Map.of("type", "password", "value", motDePasse, "temporary", true))
+          .retrieve()
+          .toBodilessEntity();
+    }
+    List<String> c = valeurs(e, "class_id");
+    return new Membre(id, (String) e.get("username"), (String) e.get("email"), c.isEmpty() ? null : c.get(0));
+  }
+
+  void supprimerEtudiant(String id) {
+    http.delete()
+        .uri(admin("/users/" + id))
+        .header("Authorization", "Bearer " + jeton())
+        .retrieve()
+        .toBodilessEntity();
+  }
+
+  private void ecrireClasses(Map<String, Object> u, String id, List<String> classes) {
+    Map<String, List<String>> attributs = attributs(u);
+    attributs.put("classes", classes);
+    u.put("attributes", attributs);
+    mettreAJour(id, u);
+  }
+
+  private void mettreAJour(String id, Map<String, Object> u) {
+    http.put()
+        .uri(admin("/users/" + id))
+        .header("Authorization", "Bearer " + jeton())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(u)
+        .retrieve()
+        .toBodilessEntity();
+  }
+
   /** Étudiants de l'organisation dont la classe est dans {@code classes}. */
   @SuppressWarnings("unchecked")
   List<Membre> etudiants(String organisation, List<String> classes) {

@@ -9,9 +9,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +33,8 @@ class ClassesController {
   private static final Logger LOG = LoggerFactory.getLogger(ClassesController.class);
 
   record NouvelleClasse(String nom) {}
+
+  record ModifEtudiant(String email, String classe, String motDePasse) {}
 
   record NouvelEtudiant(String username, String email, String motDePasse, String classe) {}
 
@@ -106,6 +110,101 @@ class ClassesController {
           } catch (HttpClientErrorException.BadRequest e) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "compte refusé : données invalides");
           }
+        });
+  }
+
+  @PutMapping("/classes/{nom}")
+  List<String> renommerClasse(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String entete,
+      @PathVariable String organisation,
+      @PathVariable String nom,
+      @RequestBody NouvelleClasse requete) {
+    Jwt jwt = appelant(entete, organisation, "class.manage");
+    String nouveau = requete.nom() == null ? "" : requete.nom().trim();
+    if (nouveau.isEmpty() || nouveau.length() > 60) {
+      throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "nom de classe invalide");
+    }
+    return appel(
+        () -> {
+          List<String> classes = annuaire.classesDe(jwt.getSubject());
+          if (!classes.contains(nom)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "classe inconnue");
+          }
+          if (!nouveau.equals(nom) && classes.contains(nouveau)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "cette classe existe déjà");
+          }
+          return annuaire.renommerClasse(jwt.getSubject(), organisation, nom, nouveau);
+        });
+  }
+
+  @DeleteMapping("/classes/{nom}")
+  List<String> supprimerClasse(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String entete,
+      @PathVariable String organisation,
+      @PathVariable String nom) {
+    Jwt jwt = appelant(entete, organisation, "class.manage");
+    return appel(
+        () -> {
+          if (!annuaire.classesDe(jwt.getSubject()).contains(nom)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "classe inconnue");
+          }
+          if (!annuaire.etudiants(organisation, List.of(nom)).isEmpty()) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "la classe contient des étudiants : déplace-les ou supprime-les d'abord");
+          }
+          return annuaire.supprimerClasse(jwt.getSubject(), nom);
+        });
+  }
+
+  @PutMapping("/members/{id}")
+  AnnuaireKeycloak.Membre modifierEtudiant(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String entete,
+      @PathVariable String organisation,
+      @PathVariable String id,
+      @RequestBody ModifEtudiant requete) {
+    Jwt jwt = appelant(entete, organisation, "class.manage");
+    if ((requete.email() != null && requete.email().isBlank())
+        || (requete.classe() != null && requete.classe().isBlank())
+        || (requete.motDePasse() != null && requete.motDePasse().length() < 8)) {
+      throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "données invalides");
+    }
+    return appel(
+        () -> {
+          List<String> classes = annuaire.classesDe(jwt.getSubject());
+          if (annuaire.etudiant(organisation, id, classes) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "étudiant inconnu");
+          }
+          if (requete.classe() != null && !classes.contains(requete.classe())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "classe non gérée");
+          }
+          try {
+            return annuaire.modifierEtudiant(
+                id,
+                requete.email() == null ? null : requete.email().trim(),
+                requete.classe(),
+                requete.motDePasse());
+          } catch (HttpClientErrorException.Conflict e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "email déjà utilisé");
+          } catch (HttpClientErrorException.BadRequest e) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "données invalides");
+          }
+        });
+  }
+
+  @DeleteMapping("/members/{id}")
+  @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
+  void supprimerEtudiant(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String entete,
+      @PathVariable String organisation,
+      @PathVariable String id) {
+    Jwt jwt = appelant(entete, organisation, "class.manage");
+    appel(
+        () -> {
+          if (annuaire.etudiant(organisation, id, annuaire.classesDe(jwt.getSubject())) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "étudiant inconnu");
+          }
+          annuaire.supprimerEtudiant(id);
+          return null;
         });
   }
 

@@ -5,7 +5,7 @@ import { useSimulationCourante } from './useSimulationCourante'
 
 /** Simulation en cours, contenu de son scénario et historique des jours. */
 export function useContexte() {
-  const { id } = useSimulationCourante()
+  const { id, choisir } = useSimulationCourante()
   const sim = useQuery({ queryKey: ['simulation', id], queryFn: () => simulationApi.lire(id!), enabled: !!id })
   const scenarios = useQuery({ queryKey: ['scenarios'], queryFn: scenarioApi.lister, enabled: !!id })
   const jourCourant = sim.data?.currentDay
@@ -21,5 +21,5 @@ export function useContexte() {
   })
   const scenario = scenarios.data?.find((s) => s.latestVersion?.id === sim.data?.scenarioVersionId)
   const contenu: ContenuScenario | undefined = scenario?.latestVersion?.content
-  return { id, sim: sim.data, contenu, jours: jours.data ?? [], chargement: sim.isLoading || scenarios.isLoading }
+  return { id, choisir, sim: sim.data, contenu, jours: jours.data ?? [], chargement: sim.isLoading || scenarios.isLoading }
 }

@@ -59,6 +59,14 @@ class OllamaInterpreteurTest {
   }
 
   @Test
+  void les_options_desactivent_la_reflexion() {
+    var options = OllamaInterpreteur.options("principal");
+    assertThat(options.getThinkOption().toJsonValue()).isEqualTo(false);
+    assertThat(options.getModel()).isEqualTo("principal");
+    assertThat(options.getTemperature()).isZero();
+  }
+
+  @Test
   void le_prompt_ne_contient_que_le_contexte_autorise() {
     String prompt = OllamaInterpreteur.prompt("renfort sur A", CONTEXTE);
     assertThat(prompt).contains("renfort sur A", "[A]", "[alice]", "INCOMPRIS");

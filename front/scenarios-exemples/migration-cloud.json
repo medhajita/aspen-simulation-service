@@ -1,0 +1,43 @@
+{
+  "metadonnees": { "titre": "Migration vers le cloud", "objectif": "Basculer le système d'information de l'entreprise vers le cloud sans interruption de service", "budget": 58000 },
+  "calendrier": { "duree": 22 },
+  "taches": [
+    { "id": "A", "nom": "Audit de l'existant", "effort": 3, "roleRequis": "ARCHITECTE", "dependances": [] },
+    { "id": "B", "nom": "Plan de migration", "effort": 2, "roleRequis": "ARCHITECTE", "dependances": ["A"] },
+    { "id": "C", "nom": "Mise en place de l'infrastructure", "effort": 4, "roleRequis": "DEVOPS", "dependances": ["B"] },
+    { "id": "D", "nom": "Migration des bases de données", "effort": 4, "roleRequis": "DEVOPS", "dependances": ["C"] },
+    { "id": "E", "nom": "Migration des applications", "effort": 5, "roleRequis": "DEV", "dependances": ["C"] },
+    { "id": "F", "nom": "Recette", "effort": 4, "roleRequis": "TESTEUR", "dependances": ["D", "E"] },
+    { "id": "G", "nom": "Mise en production", "effort": 2, "roleRequis": "DEVOPS", "dependances": ["F"] }
+  ],
+  "personnes": [
+    { "id": "emma", "nom": "Emma", "role": "ARCHITECTE", "coutParJour": 450 },
+    { "id": "hugo", "nom": "Hugo", "role": "DEVOPS", "coutParJour": 420 },
+    { "id": "yanis", "nom": "Yanis", "role": "DEVOPS", "coutParJour": 420 },
+    { "id": "ines", "nom": "Inès", "role": "DEV", "coutParJour": 380 },
+    { "id": "leo", "nom": "Léo", "role": "DEV", "coutParJour": 380 },
+    { "id": "zoe", "nom": "Zoé", "role": "TESTEUR", "coutParJour": 330 }
+  ],
+  "affectationsInitiales": [
+    { "personneId": "emma", "tacheId": "A" },
+    { "personneId": "hugo", "tacheId": "C" },
+    { "personneId": "yanis", "tacheId": "D" },
+    { "personneId": "ines", "tacheId": "E" },
+    { "personneId": "leo", "tacheId": "E" },
+    { "personneId": "zoe", "tacheId": "F" }
+  ],
+  "aleas": [
+    { "id": "absence", "type": "ABSENCE", "probabilite": 20, "valeur": 2 },
+    { "id": "retard", "type": "RETARD", "probabilite": 15, "valeur": 2 },
+    { "id": "surcout", "type": "SURCOUT", "probabilite": 15, "valeur": 800 }
+  ],
+  "modelesDecision": [
+    { "type": "AFFECTER_PERSONNE", "cout": 0, "baisseQualite": 0, "baisseSatisfaction": 0, "disponibleAPartirDuJour": 1 },
+    { "type": "AJOUTER_RENFORT", "cout": 1200, "baisseQualite": 0, "baisseSatisfaction": 0, "disponibleAPartirDuJour": 1 },
+    { "type": "DECALER_TACHE", "cout": 0, "baisseQualite": 0, "baisseSatisfaction": 0, "disponibleAPartirDuJour": 1 },
+    { "type": "REDUIRE_PERIMETRE", "cout": 0, "baisseQualite": 15, "baisseSatisfaction": 0, "disponibleAPartirDuJour": 1 },
+    { "type": "HEURES_SUPPLEMENTAIRES", "cout": 250, "baisseQualite": 0, "baisseSatisfaction": 0, "disponibleAPartirDuJour": 1 },
+    { "type": "DEMANDER_PROLONGATION", "cout": 0, "baisseQualite": 0, "baisseSatisfaction": 15, "disponibleAPartirDuJour": 1 }
+  ],
+  "notation": { "delai": 40, "budget": 25, "qualite": 20, "satisfaction": 15 }
+}

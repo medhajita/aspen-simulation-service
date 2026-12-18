@@ -3,6 +3,22 @@
 Backend du service de simulation d'ASPEN (apprentissage de la gestion de projet par une
 simulation jour par jour). La référence du projet est [`CLAUDE.md`](CLAUDE.md).
 
+## Organisation du dépôt
+
+Un seul dépôt pour tout le projet :
+
+| Dossier | Contenu | Port |
+|---|---|---|
+| `/` (racine) | Backend de simulation (Spring Boot) | 8080 |
+| `security/` | Security Service (décisions d'autorisation, classes, comptes) | 8190 |
+| `front/` | Application web React | 5173 |
+| `docker/keycloak/` | Keycloak local (realm, scripts de comptes) | 8180 |
+| `docker/stack/` | Pile complète en conteneurs (`compose.yml`) | |
+
+Chaque partie garde son propre README (`security/README.md`, `front/README.md`). La CI
+(`.github/workflows/ci.yml`) teste les trois ; `publish.yml` publie trois images sur ghcr.io
+(`aspen-simulation-service`, `-security`, `-front`) à la fusion sur `main`.
+
 ## Stack
 
 Java 25, Spring Boot 4.2, Maven (wrapper fourni), Spring Data JDBC, Flyway, PostgreSQL,

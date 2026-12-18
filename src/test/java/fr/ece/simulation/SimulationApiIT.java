@@ -124,6 +124,75 @@ class SimulationApiIT {
   }
 
   @Test
+  void lister_renvoie_mes_simulations_avec_le_titre_du_scenario() throws Exception {
+    String id = demarrer(scenarioPublie(), 7);
+
+    Reponse r = appeler("GET", "/simulations", null);
+
+    assertThat(r.statut()).isEqualTo(200);
+    JsonNode moi = null;
+    for (JsonNode s : r.corps()) {
+      if (s.get("id").asString().equals(id)) {
+        moi = s;
+      }
+    }
+    assertThat(moi).isNotNull();
+    assertThat(moi.get("scenarioTitle").asString()).isEqualTo("Site web");
+    assertThat(moi.get("status").asString()).isEqualTo("IN_PROGRESS");
+    assertThat(moi.get("currentDay").asInt()).isZero();
+    assertThat(moi.has("seed")).isFalse();
+  }
+
+  @Test
+  void classe_liste_les_simulations_de_la_classe_avec_le_score_des_terminees() throws Exception {
+    String id = demarrer(scenarioPublie(), 7);
+    Reponse r = appeler("GET", "/simulations/class", null);
+    assertThat(r.statut()).isEqualTo(200);
+    JsonNode moi = null;
+    for (JsonNode s : r.corps()) {
+      if (s.get("id").asString().equals(id)) {
+        moi = s;
+      }
+    }
+    assertThat(moi).isNotNull();
+    assertThat(moi.get("studentId").asString()).isNotBlank();
+    assertThat(moi.get("scenarioId").isNull()).isFalse();
+    assertThat(moi.get("score").isNull()).isTrue();
+  }
+
+  @Test
+  void annuaire_de_la_classe_reserve_a_l_enseignant() throws Exception {
+    Reponse r = appeler("GET", "/class/students", null);
+    assertThat(r.statut()).isEqualTo(200);
+    assertThat(r.corps().get(0).get("nom").asString()).isNotBlank();
+  }
+
+  @Test
+  void modifier_ou_supprimer_classe_et_etudiant_valide_puis_depend_de_l_annuaire()
+      throws Exception {
+    // Données invalides : 422 avant tout appel à l'annuaire.
+    assertThat(appeler("PUT", "/class/students/x", "{}").statut()).isEqualTo(422);
+    assertThat(appeler("PUT", "/class/students/x", "{\"motDePasse\":\"court\"}").statut())
+        .isEqualTo(422);
+    assertThat(appeler("PUT", "/class/classes/A", "{\"nom\":\" \"}").statut()).isEqualTo(422);
+    // Annuaire de développement : lecture seule, donc 503 (jamais un faux succès).
+    assertThat(appeler("DELETE", "/class/students/x", null).statut()).isEqualTo(503);
+    assertThat(appeler("DELETE", "/class/classes/A", null).statut()).isEqualTo(503);
+  }
+
+  @Test
+  void supprimer_un_scenario_seulement_sans_simulation() throws Exception {
+    String libre = scenarioPublie();
+    assertThat(appeler("DELETE", "/scenarios/" + libre, null).statut()).isEqualTo(204);
+    assertThat(appeler("GET", "/scenarios/" + libre, null).statut()).isEqualTo(404);
+
+    String utilise = scenarioPublie();
+    demarrer(utilise, 3);
+    assertThat(appeler("DELETE", "/scenarios/" + utilise, null).statut()).isEqualTo(409);
+    assertThat(appeler("GET", "/scenarios/" + utilise, null).statut()).isEqualTo(200);
+  }
+
+  @Test
   void avancer_jusqu_a_la_fin_puis_score_et_rejeu() throws Exception {
     String id = demarrer(scenarioPublie(), 42);
     assertThat(appeler("GET", "/simulations/" + id + "/score", null).statut()).isEqualTo(409);

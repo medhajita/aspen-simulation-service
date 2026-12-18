@@ -15,7 +15,9 @@ import fr.ece.simulation.shared.outbox.Outbox;
 import fr.ece.simulation.simulation.dtos.request.DemarrerSimulationRequest;
 import fr.ece.simulation.simulation.dtos.response.JourResponse;
 import fr.ece.simulation.simulation.dtos.response.RejeuResponse;
+import fr.ece.simulation.simulation.dtos.response.SimulationClasseResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResponse;
+import fr.ece.simulation.simulation.dtos.response.SimulationResumeResponse;
 import fr.ece.simulation.simulation.entities.Simulation;
 import fr.ece.simulation.simulation.entities.SimulationDay;
 import fr.ece.simulation.simulation.entities.SimulationStatus;
@@ -87,6 +89,51 @@ public class SimulationService {
     Simulation creee = simulations.findById(simulation.id()).orElseThrow();
     publier(EvenementSimulation.DEMARREE, creee, requete.scenarioId(), etat, version.contenu());
     return mapper.versReponse(creee, etat);
+  }
+
+  /** Simulations de l'utilisateur courant dans sa classe, la plus récente d'abord. */
+  @Transactional(readOnly = true)
+  public List<SimulationResumeResponse> lister() {
+    return simulations
+        .findByOrganizationIdAndStudentIdOrderByCreatedAtDesc(
+            utilisateur.organisationId(), utilisateur.id())
+        .stream()
+        .map(s -> {
+          UUID scenarioId = scenarios.scenarioDeVersion(s.scenarioVersionId());
+          return new SimulationResumeResponse(
+              s.id(),
+              scenarioId,
+              scenarios.lire(scenarioId).title(),
+              s.status(),
+              s.currentDay(),
+              s.createdAt());
+        })
+        .toList();
+  }
+
+  /** Simulations de toute la classe de l'utilisateur, avec le score des terminées. */
+  @Transactional(readOnly = true)
+  public List<SimulationClasseResponse> listerClasse() {
+    return simulations
+        .findByOrganizationIdOrderByCreatedAtDesc(utilisateur.organisationId())
+        .stream()
+        .map(s -> {
+          UUID scenarioId = scenarios.scenarioDeVersion(s.scenarioVersionId());
+          EtatSimulation.Score score =
+              s.status() == SimulationStatus.FINISHED
+                  ? etatDuJour(s.id(), s.currentDay()).score()
+                  : null;
+          return new SimulationClasseResponse(
+              s.id(),
+              scenarioId,
+              s.studentId(),
+              scenarios.lire(scenarioId).title(),
+              s.status(),
+              s.currentDay(),
+              score,
+              s.createdAt());
+        })
+        .toList();
   }
 
   @Transactional(readOnly = true)

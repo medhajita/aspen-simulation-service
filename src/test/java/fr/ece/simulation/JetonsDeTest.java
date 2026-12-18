@@ -24,6 +24,8 @@ final class JetonsDeTest {
   /** L'enseignant gère les scénarios, l'étudiant joue (chemin relatif à /api/v1). */
   static String pour(String chemin, String etudiant) {
     return chemin.startsWith("/scenarios")
+            || chemin.equals("/simulations/class")
+            || chemin.startsWith("/class/")
         ? bearer("enseignant-dev", CLASSE)
         : bearer(etudiant, CLASSE);
   }

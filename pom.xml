@@ -53,6 +53,12 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Sécurité : validation des JWT Keycloak (JWKS), sans chaîne de filtres Spring Security -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
+
         <!-- IA : Spring AI + Ollama local (jamais lancé en CI : IASimulee) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>

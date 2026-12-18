@@ -1,6 +1,6 @@
 name: Publication de l'image Docker
 
-# Publie l'image sur GitHub Container Registry uniquement à la fusion sur main,
+# Publie les trois images (backend, Security Service, front) sur GitHub Container Registry uniquement à la fusion sur main,
 # et seulement si la CI de ce commit est verte. Le déploiement reste manuel.
 # Note : un déclencheur workflow_run n'est actif qu'une fois ce fichier présent sur main.
 on:
@@ -19,13 +19,26 @@ concurrency:
 
 jobs:
   publish:
-    name: Construction et publication sur ghcr.io
+    name: Publication de ${{ matrix.nom }} sur ghcr.io
     if: >
       github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push'
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: backend
+            contexte: .
+            image: ghcr.io/${{ github.repository }}
+          - nom: security
+            contexte: security
+            image: ghcr.io/${{ github.repository }}-security
+          - nom: front
+            contexte: front
+            image: ghcr.io/${{ github.repository }}-front
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,7 +57,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ matrix.image }}
           # Tag explicite sur le commit validé par la CI. « context: git » échoue ici,
           # car le checkout d'un SHA donne un HEAD détaché.
           tags: |
@@ -54,9 +67,9 @@ jobs:
       - name: Construction et publication
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: ${{ matrix.contexte }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.nom }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nom }}

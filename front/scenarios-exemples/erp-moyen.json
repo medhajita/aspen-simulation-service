@@ -1,0 +1,218 @@
+{
+  "metadonnees": {
+    "titre": "Déployer un ERP dans une PME (moyen)",
+    "objectif": "Mettre l'ERP en production sans interrompre la facturation",
+    "budget": 48000
+  },
+  "calendrier": {
+    "duree": 19
+  },
+  "taches": [
+    {
+      "id": "A",
+      "nom": "Analyse des besoins",
+      "effort": 3,
+      "roleRequis": "ANALYSTE",
+      "dependances": []
+    },
+    {
+      "id": "B",
+      "nom": "Paramétrage de l'ERP",
+      "effort": 4,
+      "roleRequis": "CONSULTANT",
+      "dependances": [
+        "A"
+      ]
+    },
+    {
+      "id": "C",
+      "nom": "Reprise des données",
+      "effort": 3,
+      "roleRequis": "DEV",
+      "dependances": [
+        "A"
+      ]
+    },
+    {
+      "id": "D",
+      "nom": "Développement des interfaces",
+      "effort": 4,
+      "roleRequis": "DEV",
+      "dependances": [
+        "B"
+      ]
+    },
+    {
+      "id": "E",
+      "nom": "Formation des utilisateurs",
+      "effort": 2,
+      "roleRequis": "FORMATEUR",
+      "dependances": [
+        "B"
+      ]
+    },
+    {
+      "id": "F",
+      "nom": "Tests d'intégration",
+      "effort": 3,
+      "roleRequis": "TESTEUR",
+      "dependances": [
+        "C",
+        "D"
+      ]
+    },
+    {
+      "id": "G",
+      "nom": "Recette utilisateurs",
+      "effort": 2,
+      "roleRequis": "ANALYSTE",
+      "dependances": [
+        "E",
+        "F"
+      ]
+    },
+    {
+      "id": "H",
+      "nom": "Mise en production",
+      "effort": 1,
+      "roleRequis": "CONSULTANT",
+      "dependances": [
+        "G"
+      ]
+    }
+  ],
+  "personnes": [
+    {
+      "id": "paul",
+      "nom": "Paul",
+      "role": "ANALYSTE",
+      "coutParJour": 400
+    },
+    {
+      "id": "lucie",
+      "nom": "Lucie",
+      "role": "CONSULTANT",
+      "coutParJour": 450
+    },
+    {
+      "id": "omar",
+      "nom": "Omar",
+      "role": "DEV",
+      "coutParJour": 400
+    },
+    {
+      "id": "anna",
+      "nom": "Anna",
+      "role": "DEV",
+      "coutParJour": 400
+    },
+    {
+      "id": "yann",
+      "nom": "Yann",
+      "role": "FORMATEUR",
+      "coutParJour": 350
+    },
+    {
+      "id": "eva",
+      "nom": "Eva",
+      "role": "TESTEUR",
+      "coutParJour": 330
+    }
+  ],
+  "affectationsInitiales": [
+    {
+      "personneId": "paul",
+      "tacheId": "A"
+    },
+    {
+      "personneId": "lucie",
+      "tacheId": "B"
+    },
+    {
+      "personneId": "omar",
+      "tacheId": "C"
+    },
+    {
+      "personneId": "anna",
+      "tacheId": "D"
+    },
+    {
+      "personneId": "yann",
+      "tacheId": "E"
+    },
+    {
+      "personneId": "eva",
+      "tacheId": "F"
+    }
+  ],
+  "aleas": [
+    {
+      "id": "absence",
+      "type": "ABSENCE",
+      "probabilite": 15,
+      "valeur": 2
+    },
+    {
+      "id": "retard",
+      "type": "RETARD",
+      "probabilite": 10,
+      "valeur": 1
+    },
+    {
+      "id": "surcout",
+      "type": "SURCOUT",
+      "probabilite": 10,
+      "valeur": 600
+    }
+  ],
+  "modelesDecision": [
+    {
+      "type": "AFFECTER_PERSONNE",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "AJOUTER_RENFORT",
+      "cout": 1500,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "DECALER_TACHE",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "REDUIRE_PERIMETRE",
+      "cout": 0,
+      "baisseQualite": 12,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "HEURES_SUPPLEMENTAIRES",
+      "cout": 200,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "DEMANDER_PROLONGATION",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 12,
+      "disponibleAPartirDuJour": 1
+    }
+  ],
+  "notation": {
+    "delai": 40,
+    "budget": 25,
+    "qualite": 20,
+    "satisfaction": 15
+  }
+}

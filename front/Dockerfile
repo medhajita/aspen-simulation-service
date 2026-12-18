@@ -19,8 +19,10 @@ RUN npm run build
 
 # --- Exécution ------------------------------------------------------------------------------
 FROM nginx:1.29-alpine
-# Le modèle est rendu au démarrage : ASPEN_API_URL = adresse du backend (relayé sous /api).
-ENV ASPEN_API_URL=http://backend:8080
+# Le modèle est rendu au démarrage : ASPEN_API_URL = backend (relayé sous /api),
+# KEYCLOAK_URL = Keycloak (relayé sous /realms/aspen/ et /resources/).
+ENV ASPEN_API_URL=http://backend:8080 \
+    KEYCLOAK_URL=http://keycloak:8180
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

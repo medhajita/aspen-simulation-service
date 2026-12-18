@@ -1,4 +1,4 @@
-# Crée les comptes de test du realm aspen (étudiants et enseignants de la classe de test).
+﻿# Crée les comptes de test du realm aspen (étudiants et enseignants de la classe de test).
 # Les mots de passe sont générés au hasard et écrits dans utilisateurs-test.txt (ignoré par Git).
 # Usage : powershell -File docker/keycloak/creer-utilisateurs.ps1   (Keycloak démarré, .env présent)
 $ErrorActionPreference = 'Stop'

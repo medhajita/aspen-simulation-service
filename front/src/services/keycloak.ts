@@ -4,8 +4,12 @@ import type { Role } from '../types/auth'
 /** dev : faux jetons du backend (sans Keycloak). keycloak : vraie connexion (défaut). */
 export const MODE_DEV = import.meta.env.VITE_AUTH_MODE === 'dev'
 
+// VITE_KEYCLOAK_URL vide : Keycloak est servi sur la même adresse que le site (relayé par nginx).
+const urlKeycloak =
+  import.meta.env.VITE_KEYCLOAK_URL === '' ? window.location.origin : (import.meta.env.VITE_KEYCLOAK_URL ?? 'http://localhost:8180')
+
 export const keycloak = new Keycloak({
-  url: import.meta.env.VITE_KEYCLOAK_URL ?? 'http://localhost:8180',
+  url: urlKeycloak,
   realm: import.meta.env.VITE_KEYCLOAK_REALM ?? 'aspen',
   clientId: import.meta.env.VITE_KEYCLOAK_CLIENT ?? 'aspen-front',
 })

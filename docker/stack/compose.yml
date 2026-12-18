@@ -9,7 +9,7 @@
 # Variables attendues dans .env (jamais dans Git) : SPRING_DATASOURCE_URL/USERNAME/PASSWORD,
 # SPRING_MONGODB_URI, KEYCLOAK_ADMIN_PASSWORD, SECURITY_ANNUAIRE_SECRET (voir .env.example).
 # Facultatives : ASPEN_REGISTRY (défaut ghcr.io/medhajita), ASPEN_IA_MODE (défaut simulee),
-# OLLAMA_BASE_URL, PUBLIC_URL (défaut http://localhost:5173), KEYCLOAK_PUBLIC_URL (défaut http://localhost:8180).
+# OLLAMA_BASE_URL, PUBLIC_URL (adresse publique du site, défaut http://localhost:5173).
 name: aspen
 
 services:
@@ -20,9 +20,14 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?définir KEYCLOAK_ADMIN_PASSWORD dans .env}
       KC_HTTP_PORT: 8180
+      # Derrière nginx (et le tunnel) : l'adresse publique vient des en-têtes X-Forwarded-*.
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME_STRICT: "false"
     ports:
-      - "8180:8180"
+      # Administration (scripts) depuis cette machine seulement ; jamais exposé publiquement.
+      - "127.0.0.1:8180:8180"
     volumes:
+      - keycloak-data:/opt/keycloak/data
       - ../keycloak/aspen-realm.json:/opt/keycloak/data/import/aspen-realm.json:ro
 
   security:
@@ -30,7 +35,7 @@ services:
     build: ../../security
     depends_on: [keycloak]
     environment:
-      SECURITY_JWT_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/aspen
+      SECURITY_JWT_ISSUER: ${PUBLIC_URL:-http://localhost:5173}/realms/aspen
       SECURITY_JWT_JWKS: http://keycloak:8180/realms/aspen/protocol/openid-connect/certs
       SECURITY_ANNUAIRE_URL: http://keycloak:8180
       SECURITY_ANNUAIRE_SECRET: ${SECURITY_ANNUAIRE_SECRET:-}
@@ -47,7 +52,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?définir SPRING_DATASOURCE_PASSWORD dans .env}
       SPRING_MONGODB_URI: ${SPRING_MONGODB_URI:?définir SPRING_MONGODB_URI dans .env}
       ASPEN_AUTORISATION_MODE: integration
-      ASPEN_JWT_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/aspen
+      ASPEN_JWT_ISSUER: ${PUBLIC_URL:-http://localhost:5173}/realms/aspen
       ASPEN_JWT_JWKS: http://keycloak:8180/realms/aspen/protocol/openid-connect/certs
       ASPEN_SECURITY_SERVICE_URL: http://security:8190
       ASPEN_IA_MODE: ${ASPEN_IA_MODE:-simulee}
@@ -62,9 +67,14 @@ services:
     build:
       context: ../../front
       args:
-        VITE_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
-    depends_on: [backend]
+        # Vide : le navigateur joint Keycloak sur la même adresse que le site (relayé par nginx).
+        VITE_KEYCLOAK_URL: ""
+    depends_on: [backend, keycloak]
     environment:
       ASPEN_API_URL: http://backend:8080
+      KEYCLOAK_URL: http://keycloak:8180
     ports:
       - "5173:80"
+
+volumes:
+  keycloak-data:

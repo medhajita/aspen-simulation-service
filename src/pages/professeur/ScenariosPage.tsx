@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Plus, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import Confirmation from '../../components/Confirmation'
 import Erreur from '../../components/Erreur'
 import { btnPrimaire, btnSecondaire, carte } from '../../components/ui'
 import { messageErreur } from '../../services/api'
 import { scenarioApi } from '../../services/backend'
-import type { RapportImport } from '../../types/backend'
+import type { RapportImport, Scenario } from '../../types/backend'
 
 const COULEURS = { BROUILLON: 'bg-amber-100 text-amber-700', PUBLIE: 'bg-emerald-100 text-emerald-700', ARCHIVE: 'bg-slate-200 text-slate-600' }
 
@@ -24,6 +25,7 @@ export default function ScenariosPage() {
   const importer = useMutation({ mutationFn: () => scenarioApi.importer(JSON.parse(json)), onSuccess: () => { setJson(''); rafraichir() }, onError: echec })
   const importerPms = useMutation({ mutationFn: scenarioApi.importerPms, onSuccess: (r) => { setRapport(r.rapport); rafraichir() }, onError: echec })
   const publier = useMutation({ mutationFn: scenarioApi.publier, onSuccess: rafraichir, onError: echec })
+  const [aSupprimer, setASupprimer] = useState<Scenario | null>(null)
   const supprimer = useMutation({ mutationFn: scenarioApi.supprimer, onSuccess: rafraichir, onError: echec })
   const archiver = useMutation({ mutationFn: scenarioApi.archiver, onSuccess: rafraichir, onError: echec })
 
@@ -86,7 +88,7 @@ export default function ScenariosPage() {
                   {s.status !== 'ARCHIVE' && <Link to={`/professeur/scenarios/${s.id}/modifier`} className={btnSecondaire}>Modifier</Link>}
                   {s.status !== 'ARCHIVE' && <button onClick={() => archiver.mutate(s.id)} className={btnSecondaire}>Archiver</button>}
                   <button
-                    onClick={() => { if (window.confirm(`Supprimer définitivement « ${s.title} » ? Impossible si des étudiants l'ont déjà joué (archive-le alors).`)) supprimer.mutate(s.id) }}
+                    onClick={() => setASupprimer(s)}
                     className={`${btnSecondaire} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950`}
                   >Supprimer</button>
                 </td>
@@ -96,6 +98,16 @@ export default function ScenariosPage() {
         </table>
         {liste.data?.length === 0 && <p className="py-3 text-sm text-slate-500">Aucun scénario.</p>}
       </section>
+      {aSupprimer && (
+        <Confirmation
+          danger
+          titre="Supprimer ce scénario ?"
+          message={`« ${aSupprimer.title} » et toutes ses versions seront supprimés définitivement. Si des étudiants l'ont déjà joué, la suppression sera refusée : archive-le alors.`}
+          confirmer="Supprimer"
+          onCancel={() => setASupprimer(null)}
+          onConfirm={() => { supprimer.mutate(aSupprimer.id); setASupprimer(null) }}
+        />
+      )}
     </div>
   )
 }

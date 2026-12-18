@@ -16,7 +16,7 @@ env:
 
 jobs:
   build:
-    name: Backend - compilation, tests et style
+    name: Compilation, tests et style
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -148,7 +148,7 @@ jobs:
           git /repo --redact --verbose
 
   docker:
-    name: Backend - image Docker (sans publication)
+    name: Construction de l'image Docker (sans publication)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -26,5 +26,6 @@ Invoke-RestMethod -Method Post -Uri "$api/users/$sa/role-mappings/clients/$rm" -
 
 $cible = Join-Path $PSScriptRoot $EnvSecurity
 $lignes = @(); if (Test-Path $cible) { $lignes = Get-Content $cible | Where-Object { $_ -notmatch '^SECURITY_ANNUAIRE_SECRET=' } }
-($lignes + "SECURITY_ANNUAIRE_SECRET=$secret") | Set-Content $cible -Encoding utf8
+# UTF-8 sans BOM : un BOM en tete du fichier casse la lecture de la 1re variable (grep, docker compose).
+[IO.File]::WriteAllLines($cible, [string[]]($lignes + "SECURITY_ANNUAIRE_SECRET=$secret"), (New-Object Text.UTF8Encoding($false)))
 "Client security-annuaire pret ; secret ecrit dans $cible"

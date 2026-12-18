@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { BarChart3, FolderKanban, GraduationCap, LogOut, Moon, Play, Rocket, School, Sun, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme'
+import { classeApi } from '../services/backend'
 
 const NAV = {
   etudiant: [
@@ -29,6 +31,12 @@ export default function Layout() {
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
   const navItems = NAV[user?.role ?? 'etudiant']
+  const estProf = user?.role === 'professeur'
+  // Pour un professeur : nombre de classes réellement gérées (plus d'identifiant d'organisation en dur).
+  const classes = useQuery({ queryKey: ['classes'], queryFn: classeApi.classes, enabled: estProf })
+  const detail = estProf
+    ? classes.data ? `${classes.data.length} classe(s)` : ''
+    : ''
   const RoleIcon = user?.role === 'professeur' ? School : GraduationCap
 
   const handleLogout = () => {
@@ -37,9 +45,9 @@ export default function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-screen overflow-hidden">
       {/* Barre latérale (ordinateur) */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:flex">
+      <aside className="hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:flex">
         <div className="mb-8 flex items-center gap-2 px-2">
           <div className="rounded-xl bg-indigo-600 p-2 text-white">
             <Rocket size={20} />
@@ -50,7 +58,7 @@ export default function Layout() {
           </div>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={linkClass}>
               <Icon size={18} />
@@ -61,11 +69,11 @@ export default function Layout() {
 
         <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <p className="flex items-center gap-2 truncate px-2 text-sm font-medium"><RoleIcon size={14} />{user?.role === 'professeur' ? 'Professeur' : 'Étudiant'}</p>
-          <p className="truncate px-2 text-xs text-slate-500">{user?.organisation}</p>
+          <p className="truncate px-2 text-xs text-slate-500">{user?.name}{detail && ` · ${detail}`}</p>
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-screen min-w-0 flex-1 flex-col">
         {/* Barre du haut */}
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 md:px-8">
           <div className="flex items-center gap-2 md:hidden">
@@ -101,7 +109,7 @@ export default function Layout() {
           ))}
         </nav>
 
-        <main className="flex-1 p-4 md:p-8">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">
           <Outlet />
         </main>
       </div>

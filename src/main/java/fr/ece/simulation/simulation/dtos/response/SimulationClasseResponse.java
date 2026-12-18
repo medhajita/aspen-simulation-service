@@ -8,6 +8,7 @@ import java.util.UUID;
 /** Une simulation d'un étudiant de la classe, vue par l'enseignant (score si terminée). */
 public record SimulationClasseResponse(
     UUID id,
+    UUID scenarioId,
     String studentId,
     String scenarioTitle,
     SimulationStatus status,

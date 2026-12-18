@@ -125,6 +125,7 @@ public class SimulationService {
                   : null;
           return new SimulationClasseResponse(
               s.id(),
+              scenarioId,
               s.studentId(),
               scenarios.lire(scenarioId).title(),
               s.status(),

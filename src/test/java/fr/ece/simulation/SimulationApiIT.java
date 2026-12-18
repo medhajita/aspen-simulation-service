@@ -156,6 +156,7 @@ class SimulationApiIT {
     }
     assertThat(moi).isNotNull();
     assertThat(moi.get("studentId").asString()).isNotBlank();
+    assertThat(moi.get("scenarioId").isNull()).isFalse();
     assertThat(moi.get("score").isNull()).isTrue();
   }
 

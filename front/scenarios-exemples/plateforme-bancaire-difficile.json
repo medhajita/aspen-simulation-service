@@ -1,0 +1,237 @@
+{
+  "metadonnees": {
+    "titre": "Refondre une plateforme bancaire (difficile)",
+    "objectif": "Livrer la nouvelle plateforme conforme à la réglementation, sans incident de sécurité",
+    "budget": 88000
+  },
+  "calendrier": {
+    "duree": 26
+  },
+  "taches": [
+    {
+      "id": "A",
+      "nom": "Audit de sécurité",
+      "effort": 3,
+      "roleRequis": "SECURITE",
+      "dependances": []
+    },
+    {
+      "id": "B",
+      "nom": "Architecture cible",
+      "effort": 3,
+      "roleRequis": "ARCHITECTE",
+      "dependances": [
+        "A"
+      ]
+    },
+    {
+      "id": "C",
+      "nom": "Socle technique",
+      "effort": 4,
+      "roleRequis": "DEVOPS",
+      "dependances": [
+        "B"
+      ]
+    },
+    {
+      "id": "D",
+      "nom": "API de paiement",
+      "effort": 5,
+      "roleRequis": "DEV",
+      "dependances": [
+        "C"
+      ]
+    },
+    {
+      "id": "E",
+      "nom": "Interface client",
+      "effort": 5,
+      "roleRequis": "DEV",
+      "dependances": [
+        "B"
+      ]
+    },
+    {
+      "id": "F",
+      "nom": "Conformité réglementaire",
+      "effort": 4,
+      "roleRequis": "JURISTE",
+      "dependances": [
+        "A"
+      ]
+    },
+    {
+      "id": "G",
+      "nom": "Tests de sécurité",
+      "effort": 4,
+      "roleRequis": "SECURITE",
+      "dependances": [
+        "D",
+        "E"
+      ]
+    },
+    {
+      "id": "H",
+      "nom": "Recette",
+      "effort": 4,
+      "roleRequis": "TESTEUR",
+      "dependances": [
+        "F",
+        "G"
+      ]
+    },
+    {
+      "id": "I",
+      "nom": "Mise en production",
+      "effort": 2,
+      "roleRequis": "DEVOPS",
+      "dependances": [
+        "H"
+      ]
+    }
+  ],
+  "personnes": [
+    {
+      "id": "sam",
+      "nom": "Sam",
+      "role": "SECURITE",
+      "coutParJour": 480
+    },
+    {
+      "id": "emma",
+      "nom": "Emma",
+      "role": "ARCHITECTE",
+      "coutParJour": 520
+    },
+    {
+      "id": "hugo",
+      "nom": "Hugo",
+      "role": "DEVOPS",
+      "coutParJour": 450
+    },
+    {
+      "id": "ines",
+      "nom": "Inès",
+      "role": "DEV",
+      "coutParJour": 420
+    },
+    {
+      "id": "leo",
+      "nom": "Léo",
+      "role": "DEV",
+      "coutParJour": 420
+    },
+    {
+      "id": "marc",
+      "nom": "Marc",
+      "role": "JURISTE",
+      "coutParJour": 500
+    },
+    {
+      "id": "zoe",
+      "nom": "Zoé",
+      "role": "TESTEUR",
+      "coutParJour": 360
+    }
+  ],
+  "affectationsInitiales": [
+    {
+      "personneId": "sam",
+      "tacheId": "A"
+    },
+    {
+      "personneId": "emma",
+      "tacheId": "B"
+    },
+    {
+      "personneId": "hugo",
+      "tacheId": "C"
+    },
+    {
+      "personneId": "ines",
+      "tacheId": "D"
+    },
+    {
+      "personneId": "leo",
+      "tacheId": "E"
+    },
+    {
+      "personneId": "marc",
+      "tacheId": "F"
+    },
+    {
+      "personneId": "zoe",
+      "tacheId": "H"
+    }
+  ],
+  "aleas": [
+    {
+      "id": "absence",
+      "type": "ABSENCE",
+      "probabilite": 25,
+      "valeur": 2
+    },
+    {
+      "id": "retard",
+      "type": "RETARD",
+      "probabilite": 20,
+      "valeur": 2
+    },
+    {
+      "id": "surcout",
+      "type": "SURCOUT",
+      "probabilite": 20,
+      "valeur": 1500
+    }
+  ],
+  "modelesDecision": [
+    {
+      "type": "AFFECTER_PERSONNE",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "AJOUTER_RENFORT",
+      "cout": 2200,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "DECALER_TACHE",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "REDUIRE_PERIMETRE",
+      "cout": 0,
+      "baisseQualite": 20,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "HEURES_SUPPLEMENTAIRES",
+      "cout": 350,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "DEMANDER_PROLONGATION",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 20,
+      "disponibleAPartirDuJour": 1
+    }
+  ],
+  "notation": {
+    "delai": 40,
+    "budget": 25,
+    "qualite": 20,
+    "satisfaction": 15
+  }
+}

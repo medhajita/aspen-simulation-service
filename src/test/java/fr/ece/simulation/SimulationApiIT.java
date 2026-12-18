@@ -168,6 +168,19 @@ class SimulationApiIT {
   }
 
   @Test
+  void modifier_ou_supprimer_classe_et_etudiant_valide_puis_depend_de_l_annuaire()
+      throws Exception {
+    // Données invalides : 422 avant tout appel à l'annuaire.
+    assertThat(appeler("PUT", "/class/students/x", "{}").statut()).isEqualTo(422);
+    assertThat(appeler("PUT", "/class/students/x", "{\"motDePasse\":\"court\"}").statut())
+        .isEqualTo(422);
+    assertThat(appeler("PUT", "/class/classes/A", "{\"nom\":\" \"}").statut()).isEqualTo(422);
+    // Annuaire de développement : lecture seule, donc 503 (jamais un faux succès).
+    assertThat(appeler("DELETE", "/class/students/x", null).statut()).isEqualTo(503);
+    assertThat(appeler("DELETE", "/class/classes/A", null).statut()).isEqualTo(503);
+  }
+
+  @Test
   void supprimer_un_scenario_seulement_sans_simulation() throws Exception {
     String libre = scenarioPublie();
     assertThat(appeler("DELETE", "/scenarios/" + libre, null).statut()).isEqualTo(204);

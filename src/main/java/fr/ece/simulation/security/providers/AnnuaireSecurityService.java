@@ -5,6 +5,7 @@ import fr.ece.simulation.security.services.UtilisateurCourant;
 import fr.ece.simulation.shared.exceptions.AccesRefuseException;
 import fr.ece.simulation.shared.exceptions.ConflitException;
 import fr.ece.simulation.shared.exceptions.DonneesInvalidesException;
+import fr.ece.simulation.shared.exceptions.RessourceIntrouvableException;
 import fr.ece.simulation.shared.exceptions.ServiceIndisponibleException;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +93,58 @@ class AnnuaireSecurityService implements Annuaire {
             .body(Membre.class));
   }
 
+  @Override
+  public List<String> renommerClasse(String ancien, String nouveau) {
+    return appeler(() ->
+        base()
+            .put()
+            .uri(chemin("/classes/{nom}"), ancien)
+            .header(HttpHeaders.AUTHORIZATION, jeton())
+            .body(Map.of("nom", nouveau))
+            .retrieve()
+            .body(new ParameterizedTypeReference<List<String>>() {}));
+  }
+
+  @Override
+  public List<String> supprimerClasse(String nom) {
+    return appeler(() ->
+        base()
+            .delete()
+            .uri(chemin("/classes/{nom}"), nom)
+            .header(HttpHeaders.AUTHORIZATION, jeton())
+            .retrieve()
+            .body(new ParameterizedTypeReference<List<String>>() {}));
+  }
+
+  @Override
+  public Membre modifierEtudiant(String id, String email, String classe, String motDePasse) {
+    Map<String, String> corps = new java.util.HashMap<>();
+    if (email != null) corps.put("email", email);
+    if (classe != null) corps.put("classe", classe);
+    if (motDePasse != null) corps.put("motDePasse", motDePasse);
+    return appeler(() ->
+        base()
+            .put()
+            .uri(chemin("/members/{id}"), id)
+            .header(HttpHeaders.AUTHORIZATION, jeton())
+            .body(corps)
+            .retrieve()
+            .body(Membre.class));
+  }
+
+  @Override
+  public void supprimerEtudiant(String id) {
+    appeler(() -> {
+      base()
+          .delete()
+          .uri(chemin("/members/{id}"), id)
+          .header(HttpHeaders.AUTHORIZATION, jeton())
+          .retrieve()
+          .toBodilessEntity();
+      return null;
+    });
+  }
+
   // --- Interne ---------------------------------------------------------------------------
 
   private RestClient base() {
@@ -106,6 +159,20 @@ class AnnuaireSecurityService implements Annuaire {
     return "Bearer " + utilisateur.utilisateur().jeton();
   }
 
+  /** Raison lisible du Security Service (champ detail ou message), sinon un texte par défaut. */
+  private static String message(HttpStatusCodeException e, String parDefaut) {
+    String corps = e.getResponseBodyAsString();
+    for (String cle : new String[] {"\"detail\":\"", "\"message\":\""}) {
+      int i = corps.indexOf(cle);
+      if (i >= 0) {
+        int debut = i + cle.length();
+        int fin = corps.indexOf('"', debut);
+        if (fin > debut) return corps.substring(debut, fin);
+      }
+    }
+    return parDefaut;
+  }
+
   /** Traduit les refus du Security Service ; toute autre erreur donne 503. */
   private <T> T appeler(Supplier<T> action) {
     try {
@@ -113,7 +180,10 @@ class AnnuaireSecurityService implements Annuaire {
     } catch (HttpStatusCodeException e) {
       HttpStatus statut = HttpStatus.resolve(e.getStatusCode().value());
       if (statut == HttpStatus.CONFLICT) {
-        throw new ConflitException("identifiant ou email déjà utilisé");
+        throw new ConflitException(message(e, "identifiant ou email déjà utilisé"));
+      }
+      if (statut == HttpStatus.NOT_FOUND) {
+        throw new RessourceIntrouvableException("élément introuvable");
       }
       if (statut == HttpStatus.UNPROCESSABLE_CONTENT || statut == HttpStatus.BAD_REQUEST) {
         throw new DonneesInvalidesException(List.of("données refusées par le service d'identité"));

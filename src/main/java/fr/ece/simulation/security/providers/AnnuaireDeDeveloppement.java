@@ -32,4 +32,24 @@ class AnnuaireDeDeveloppement implements Annuaire {
   public Membre creerEtudiant(String username, String email, String motDePasse, String classe) {
     throw new ServiceIndisponibleException("création de compte indisponible en mode dev");
   }
+
+  @Override
+  public List<String> renommerClasse(String ancien, String nouveau) {
+    throw new ServiceIndisponibleException("modification de classe indisponible en mode dev");
+  }
+
+  @Override
+  public List<String> supprimerClasse(String nom) {
+    throw new ServiceIndisponibleException("suppression de classe indisponible en mode dev");
+  }
+
+  @Override
+  public Membre modifierEtudiant(String id, String email, String classe, String motDePasse) {
+    throw new ServiceIndisponibleException("modification de compte indisponible en mode dev");
+  }
+
+  @Override
+  public void supprimerEtudiant(String id) {
+    throw new ServiceIndisponibleException("suppression de compte indisponible en mode dev");
+  }
 }

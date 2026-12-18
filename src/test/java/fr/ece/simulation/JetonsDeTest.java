@@ -25,7 +25,7 @@ final class JetonsDeTest {
   static String pour(String chemin, String etudiant) {
     return chemin.startsWith("/scenarios")
             || chemin.equals("/simulations/class")
-            || chemin.equals("/class/students")
+            || chemin.startsWith("/class/")
         ? bearer("enseignant-dev", CLASSE)
         : bearer(etudiant, CLASSE);
   }

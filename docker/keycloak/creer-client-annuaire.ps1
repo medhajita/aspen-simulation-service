@@ -1,4 +1,4 @@
-# Cree le client confidentiel "security-annuaire" (compte de service, droit view-users uniquement)
+# Cree le client confidentiel "security-annuaire" (compte de service, lecture seule : view-users et view-realm)
 # utilise par le Security Service pour lister les comptes d'une classe.
 # Le secret est genere, ecrit dans ASPEN-SECURITY\.env (ignore par Git) et jamais affiche.
 param([string]$Keycloak = 'http://localhost:8180', [string]$Realm = 'aspen',
@@ -19,8 +19,9 @@ Invoke-RestMethod -Method Post -Uri "$api/clients" -Headers $h -ContentType 'app
 $id = (Invoke-RestMethod -Uri "$api/clients?clientId=security-annuaire" -Headers $h)[0].id
 $sa = (Invoke-RestMethod -Uri "$api/clients/$id/service-account-user" -Headers $h).id
 $rm = (Invoke-RestMethod -Uri "$api/clients?clientId=realm-management" -Headers $h)[0].id
-$role = Invoke-RestMethod -Uri "$api/clients/$rm/roles/view-users" -Headers $h
-$map = '[{"id":"' + $role.id + '","name":"' + $role.name + '"}]'
+# Lecture seule : view-users (comptes) et view-realm (membres d'un role).
+$roles = foreach ($n in 'view-users', 'view-realm') { Invoke-RestMethod -Uri "$api/clients/$rm/roles/$n" -Headers $h }
+$map = '[' + (($roles | ForEach-Object { '{"id":"' + $_.id + '","name":"' + $_.name + '"}' }) -join ',') + ']'
 Invoke-RestMethod -Method Post -Uri "$api/users/$sa/role-mappings/clients/$rm" -Headers $h -ContentType 'application/json' -Body $map | Out-Null
 
 $cible = Join-Path $PSScriptRoot $EnvSecurity

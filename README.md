@@ -7,3 +7,9 @@ audience `security-service`). Les rôles Keycloak sont convertis en permissions 
 
 Démarrage : Keycloak local d'abord (voir `ASPEN/docker/keycloak`), puis
 `./mvnw spring-boot:run` (port 8190).
+
+## Annuaire de la classe
+
+`GET /api/v1/organizations/{classe}/members` liste les étudiants (réservé à `class.read`).
+Il lit Keycloak avec le client `security-annuaire` (droit `view-users` seulement). Créer le
+client et le secret : `ASPEN/docker/keycloak/creer-client-annuaire.ps1` (écrit `.env`, ignoré par Git).

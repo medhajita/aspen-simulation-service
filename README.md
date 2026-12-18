@@ -13,3 +13,8 @@ Démarrage : Keycloak local d'abord (voir `ASPEN/docker/keycloak`), puis
 `GET /api/v1/organizations/{classe}/members` liste les étudiants (réservé à `class.read`).
 Il lit Keycloak avec le client `security-annuaire` (droit `view-users` seulement). Créer le
 client et le secret : `ASPEN/docker/keycloak/creer-client-annuaire.ps1` (écrit `.env`, ignoré par Git).
+
+## Docker et CI
+
+- `docker build -t aspen-security-service .` construit l'image (port 8190, configuration par variables d'environnement, voir `.env.example`).
+- GitHub Actions : `ci.yml` (tests, gitleaks, construction de l'image) à chaque push et pull request ; `publish.yml` publie l'image sur ghcr.io à la fusion sur `main`, seulement si la CI est verte. Le déploiement reste manuel.

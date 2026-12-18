@@ -52,6 +52,7 @@ export const iaApi = {
 }
 
 export const classeApi = {
+  etudiants: async () => (await api.get<{ id: string; nom: string }[]>('/class/students')).data,
   simulations: async () => (await api.get<SimulationClasse[]>('/simulations/class')).data,
   vue: async () => (await api.get<Record<string, number | null>>('/projections/class-overview')).data,
 }

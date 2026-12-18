@@ -5,6 +5,7 @@ import Erreur from '../../components/Erreur'
 import { btnPrimaire, btnSecondaire, carte } from '../../components/ui'
 import { euros } from '../../lib/commandes'
 import { messageErreur } from '../../services/api'
+import { useNomsEtudiants } from '../../hooks/useNomsEtudiants'
 import { classeApi, scenarioApi } from '../../services/backend'
 
 export default function DetailPage() {
@@ -13,6 +14,7 @@ export default function DetailPage() {
   const scenario = useQuery({ queryKey: ['scenario', id], queryFn: () => scenarioApi.lire(id!) })
   const stats = useQuery({ queryKey: ['stats', id], queryFn: () => scenarioApi.stats(id!), retry: false })
   const simulations = useQuery({ queryKey: ['classe-simulations'], queryFn: classeApi.simulations, refetchInterval: 10000 })
+  const { nom } = useNomsEtudiants()
   const valider = useMutation({ mutationFn: () => scenarioApi.validerDefauts(id!), onSuccess: () => qc.invalidateQueries({ queryKey: ['scenario', id] }) })
 
   if (scenario.isError) return <Erreur message={messageErreur(scenario.error)} />
@@ -94,7 +96,7 @@ export default function DetailPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {etudiants.map((e) => (
                 <tr key={e.id}>
-                  <td className="py-2 font-mono text-xs" title={e.id}>{e.id.slice(0, 8)}</td>
+                  <td className="py-2 font-medium" title={e.id}>{nom(e.id)}</td>
                   <td>{e.tentatives}</td><td>{e.terminees}</td>
                   <td className="font-bold">{e.meilleur ?? '—'}</td><td>{e.dernier ?? '—'}</td><td>{e.avancement}</td>
                 </tr>

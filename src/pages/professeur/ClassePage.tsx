@@ -6,6 +6,7 @@ import {
 import Erreur from '../../components/Erreur'
 import { carte } from '../../components/ui'
 import { messageErreur } from '../../services/api'
+import { useNomsEtudiants } from '../../hooks/useNomsEtudiants'
 import { classeApi, scenarioApi } from '../../services/backend'
 
 const VIOLET = '#4f46e5'
@@ -15,6 +16,7 @@ const ORANGE = '#f59e0b'
 export default function ClassePage() {
   const vue = useQuery({ queryKey: ['classe'], queryFn: classeApi.vue, refetchInterval: 10000 })
   const simulations = useQuery({ queryKey: ['classe-simulations'], queryFn: classeApi.simulations, refetchInterval: 10000 })
+  const { nom } = useNomsEtudiants()
   const scenarios = useQuery({ queryKey: ['scenarios'], queryFn: scenarioApi.lister })
   const stats = useQueries({
     queries: (scenarios.data ?? []).map((s) => ({
@@ -148,7 +150,7 @@ export default function ClassePage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {simulations.data.map((s) => (
                 <tr key={s.id}>
-                  <td className="py-2 font-mono text-xs" title={s.studentId}>{s.studentId.slice(0, 8)}</td>
+                  <td className="py-2 font-medium" title={s.studentId}>{nom(s.studentId)}</td>
                   <td>{s.scenarioTitle}</td>
                   <td>{s.status === 'FINISHED' ? 'Terminée' : `Jour ${s.currentDay}`}</td>
                   <td>{s.score?.delai ?? '—'}</td><td>{s.score?.budget ?? '—'}</td><td>{s.score?.qualite ?? '—'}</td><td>{s.score?.satisfaction ?? '—'}</td>

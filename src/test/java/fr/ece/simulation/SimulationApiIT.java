@@ -168,6 +168,18 @@ class SimulationApiIT {
   }
 
   @Test
+  void supprimer_un_scenario_seulement_sans_simulation() throws Exception {
+    String libre = scenarioPublie();
+    assertThat(appeler("DELETE", "/scenarios/" + libre, null).statut()).isEqualTo(204);
+    assertThat(appeler("GET", "/scenarios/" + libre, null).statut()).isEqualTo(404);
+
+    String utilise = scenarioPublie();
+    demarrer(utilise, 3);
+    assertThat(appeler("DELETE", "/scenarios/" + utilise, null).statut()).isEqualTo(409);
+    assertThat(appeler("GET", "/scenarios/" + utilise, null).statut()).isEqualTo(200);
+  }
+
+  @Test
   void avancer_jusqu_a_la_fin_puis_score_et_rejeu() throws Exception {
     String id = demarrer(scenarioPublie(), 42);
     assertThat(appeler("GET", "/simulations/" + id + "/score", null).statut()).isEqualTo(409);

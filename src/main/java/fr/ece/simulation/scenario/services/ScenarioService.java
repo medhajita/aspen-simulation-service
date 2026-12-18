@@ -21,6 +21,7 @@ import fr.ece.simulation.shared.jdbc.Json;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -196,6 +197,22 @@ public class ScenarioService {
       scenario = scenarios.save(avecStatut(scenario, ScenarioStatus.ARCHIVE));
     }
     return mapper.versReponse(scenario, derniereVersion(id));
+  }
+
+  /**
+   * Supprime définitivement un scénario et ses versions. Refusé (409) dès qu'une simulation s'y
+   * rattache : la base l'interdit, l'enseignant doit alors l'archiver.
+   */
+  @Transactional
+  public void supprimer(UUID id) {
+    Scenario scenario = trouver(id);
+    try {
+      versions.deleteAll(versions.findByScenarioId(id));
+      scenarios.delete(scenario);
+    } catch (DataAccessException e) {
+      throw new ConflitException(
+          "des simulations utilisent ce scénario : archive-le au lieu de le supprimer");
+    }
   }
 
   /** Version utilisable pour démarrer une simulation. */

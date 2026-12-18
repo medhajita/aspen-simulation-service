@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -94,6 +95,16 @@ public class ScenarioController {
   @PostMapping("/{id}/publish")
   public ScenarioResponse publier(@PathVariable UUID id) {
     return service.publier(id);
+  }
+
+  @Operation(
+      summary = "Supprimer un scénario sans simulation (409 sinon : l'archiver)",
+      description = "Réservé à la permission scenario.archive (pas de permission dédiée en V1).")
+  @ExigePermission(Permission.SCENARIO_ARCHIVE)
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void supprimer(@PathVariable UUID id) {
+    service.supprimer(id);
   }
 
   @Operation(summary = "Archiver un scénario")

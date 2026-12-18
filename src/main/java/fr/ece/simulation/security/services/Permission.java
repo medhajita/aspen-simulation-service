@@ -20,7 +20,8 @@ public enum Permission {
   DECISION_CANCEL("decision.cancel"),
   AI_INTERPRET("ai.interpret"),
   SCORE_READ("score.read"),
-  CLASS_READ("class.read");
+  CLASS_READ("class.read"),
+  CLASS_MANAGE("class.manage");
 
   private final String code;
 

@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $racine = Resolve-Path "$PSScriptRoot/../.."
 $admin = (Get-Content "$racine/.env" | Where-Object { $_ -match '^KEYCLOAK_ADMIN_PASSWORD=' }) -replace '^KEYCLOAK_ADMIN_PASSWORD=', ''
 $kc = 'http://localhost:8180'
-$classe = 'classe-dev'
+$organisation = 'classe-dev'   # groupe d'enseignement commun aux scénarios ; les classes sont des attributs class_id / classes
 
 $jeton = (Invoke-RestMethod -Method Post -Uri "$kc/realms/master/protocol/openid-connect/token" -Body @{
   grant_type = 'password'; client_id = 'admin-cli'; username = 'admin'; password = $admin }).access_token
@@ -14,19 +14,21 @@ $h = @{ Authorization = "Bearer $jeton" }
 function Nouveau-MotDePasse { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 14 | ForEach-Object { [char]$_ }) }
 
 $comptes = @(
-  @{ u = 'etudiant1'; role = 'etudiant';   prenom = 'Étudiant'; nom = 'Un' },
-  @{ u = 'etudiant2'; role = 'etudiant';   prenom = 'Étudiant'; nom = 'Deux' },
-  @{ u = 'etudiant3'; role = 'etudiant';   prenom = 'Étudiant'; nom = 'Trois' },
-  @{ u = 'enseignant1'; role = 'enseignant'; prenom = 'Enseignant'; nom = 'Un' },
-  @{ u = 'enseignant2'; role = 'enseignant'; prenom = 'Enseignant'; nom = 'Deux' }
+  @{ u = 'etudiant1'; role = 'etudiant';   prenom = 'Étudiant'; nom = 'Un';    attr = @{ class_id = @('Groupe A') } },
+  @{ u = 'etudiant2'; role = 'etudiant';   prenom = 'Étudiant'; nom = 'Deux';  attr = @{ class_id = @('Groupe A') } },
+  @{ u = 'etudiant3'; role = 'etudiant';   prenom = 'Étudiant'; nom = 'Trois'; attr = @{ class_id = @('Groupe B') } },
+  @{ u = 'enseignant1'; role = 'enseignant'; prenom = 'Enseignant'; nom = 'Un';   attr = @{ classes = @('Groupe A', 'Groupe B') } },
+  @{ u = 'enseignant2'; role = 'enseignant'; prenom = 'Enseignant'; nom = 'Deux'; attr = @{ classes = @('Groupe C') } }
 )
 $sortie = @()
 foreach ($c in $comptes) {
   $mdp = Nouveau-MotDePasse
+  $attrs = @{ organization_id = @($organisation) }
+  foreach ($k in $c.attr.Keys) { $attrs[$k] = $c.attr[$k] }
   $corps = @{
     username = $c.u; email = "$($c.u)@aspen.local"; firstName = $c.prenom; lastName = $c.nom
     enabled = $true; emailVerified = $true
-    attributes = @{ organization_id = @($classe) }
+    attributes = $attrs
     credentials = @(@{ type = 'password'; value = $mdp; temporary = $false })
   } | ConvertTo-Json -Depth 5
   try {

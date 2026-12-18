@@ -161,6 +161,13 @@ class SimulationApiIT {
   }
 
   @Test
+  void annuaire_de_la_classe_reserve_a_l_enseignant() throws Exception {
+    Reponse r = appeler("GET", "/class/students", null);
+    assertThat(r.statut()).isEqualTo(200);
+    assertThat(r.corps().get(0).get("nom").asString()).isNotBlank();
+  }
+
+  @Test
   void avancer_jusqu_a_la_fin_puis_score_et_rejeu() throws Exception {
     String id = demarrer(scenarioPublie(), 42);
     assertThat(appeler("GET", "/simulations/" + id + "/score", null).statut()).isEqualTo(409);

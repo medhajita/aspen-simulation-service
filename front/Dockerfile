@@ -18,7 +18,7 @@ ENV VITE_AUTH_MODE=$VITE_AUTH_MODE \
 RUN npm run build
 
 # --- Exécution ------------------------------------------------------------------------------
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 # Le modèle est rendu au démarrage : ASPEN_API_URL = adresse du backend (relayé sous /api).
 ENV ASPEN_API_URL=http://backend:8080
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template

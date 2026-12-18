@@ -81,7 +81,8 @@ export default function ScenariosPage() {
                 <td>v{s.latestVersion?.versionNumber ?? '—'}</td>
                 <td><span className={`rounded-full px-2 py-0.5 text-xs ${COULEURS[s.status]}`}>{s.status}</span></td>
                 <td className="space-x-2 text-right">
-                  {s.status === 'BROUILLON' && <button onClick={() => publier.mutate(s.id)} className={btnSecondaire}>Publier</button>}
+                  {s.status !== 'ARCHIVE' && !s.latestVersion?.publishedAt && <button onClick={() => publier.mutate(s.id)} className={btnSecondaire}>Publier</button>}
+                  {s.status !== 'ARCHIVE' && <Link to={`/professeur/scenarios/${s.id}/modifier`} className={btnSecondaire}>Modifier</Link>}
                   {s.status !== 'ARCHIVE' && <button onClick={() => archiver.mutate(s.id)} className={btnSecondaire}>Archiver</button>}
                 </td>
               </tr>

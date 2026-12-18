@@ -32,9 +32,10 @@ export interface Simulation {
 
 export interface ContenuScenario {
   metadonnees: { titre: string; objectif: string; budget: number }
-  calendrier: { duree: number }
+  calendrier: { duree: number; [autre: string]: unknown }
   taches: { id: string; nom: string; effort: number; roleRequis: string; dependances: string[] }[]
   personnes: { id: string; nom: string; role: string; coutParJour: number }[]
+  affectationsInitiales?: { personneId: string; tacheId: string }[]
   aleas?: { id: string; type: string; probabilite: number; valeur: number }[]
   modelesDecision?: { type: string; cout: number; baisseQualite: number; baisseSatisfaction: number }[]
   notation?: { delai: number; budget: number; qualite: number; satisfaction: number }
@@ -47,7 +48,7 @@ export interface Scenario {
   title: string
   status: 'BROUILLON' | 'PUBLIE' | 'ARCHIVE'
   source: string
-  latestVersion: { id: string; versionNumber: number; defaultsValidated?: boolean; content: ContenuScenario } | null
+  latestVersion: { id: string; versionNumber: number; defaultsValidated?: boolean; publishedAt?: string | null; content: ContenuScenario } | null
 }
 
 export type Commande = { type: string; [champ: string]: unknown }
@@ -92,6 +93,7 @@ export interface SimulationResume {
 
 export interface SimulationClasse {
   id: string
+  scenarioId: string
   studentId: string
   scenarioTitle: string
   status: 'IN_PROGRESS' | 'FINISHED'

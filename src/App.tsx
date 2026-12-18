@@ -33,6 +33,7 @@ export default function App() {
           <Route path="scenarios" element={<ScenariosPage />} />
           <Route path="scenarios/nouveau" element={<EditeurPage />} />
           <Route path="scenarios/:id" element={<DetailPage />} />
+          <Route path="scenarios/:id/modifier" element={<EditeurPage />} />
           <Route path="classe" element={<ClassePage />} />
         </Route>
       </Route>

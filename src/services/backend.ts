@@ -8,6 +8,8 @@ const cle = () => crypto.randomUUID()
 export const scenarioApi = {
   lister: async () => (await api.get<Scenario[]>('/scenarios')).data,
   importer: async (json: unknown) => (await api.post<Scenario>('/scenarios/import', json)).data,
+  modifier: async (id: string, titre: string, contenu: unknown) =>
+    (await api.put<Scenario>(`/scenarios/${id}`, { title: titre, content: contenu })).data,
   publier: async (id: string) => (await api.post<Scenario>(`/scenarios/${id}/publish`)).data,
   lire: async (id: string) => (await api.get<Scenario>(`/scenarios/${id}`)).data,
   validerDefauts: async (id: string) => (await api.put<Scenario>(`/scenarios/${id}`, { defaultsValidated: true })).data,

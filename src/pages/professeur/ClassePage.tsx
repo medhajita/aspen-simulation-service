@@ -14,6 +14,7 @@ const ORANGE = '#f59e0b'
 
 export default function ClassePage() {
   const vue = useQuery({ queryKey: ['classe'], queryFn: classeApi.vue, refetchInterval: 10000 })
+  const simulations = useQuery({ queryKey: ['classe-simulations'], queryFn: classeApi.simulations, refetchInterval: 10000 })
   const scenarios = useQuery({ queryKey: ['scenarios'], queryFn: scenarioApi.lister })
   const stats = useQueries({
     queries: (scenarios.data ?? []).map((s) => ({
@@ -135,6 +136,27 @@ export default function ClassePage() {
           <ul className="mt-3 space-y-1 text-sm text-slate-500">
             {parScenario.map((s) => <li key={s.nom}>{s.nom} : {s.simulations} simulation(s), {s.terminees} terminée(s)</li>)}
           </ul>
+        </section>
+      )}
+      {simulations.data && simulations.data.length > 0 && (
+        <section className={`${carte} overflow-x-auto`}>
+          <h2 className="mb-3 font-semibold">Score de chaque étudiant</h2>
+          <table className="w-full text-left text-sm">
+            <thead className="text-slate-500">
+              <tr><th className="py-2">Étudiant</th><th>Scénario</th><th>Avancement</th><th>Délai /40</th><th>Budget /25</th><th>Qualité /20</th><th>Satisf. /15</th><th>Total /100</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {simulations.data.map((s) => (
+                <tr key={s.id}>
+                  <td className="py-2 font-mono text-xs" title={s.studentId}>{s.studentId.slice(0, 8)}</td>
+                  <td>{s.scenarioTitle}</td>
+                  <td>{s.status === 'FINISHED' ? 'Terminée' : `Jour ${s.currentDay}`}</td>
+                  <td>{s.score?.delai ?? '—'}</td><td>{s.score?.budget ?? '—'}</td><td>{s.score?.qualite ?? '—'}</td><td>{s.score?.satisfaction ?? '—'}</td>
+                  <td className="font-bold">{s.score?.total ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
     </div>

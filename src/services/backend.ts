@@ -1,5 +1,5 @@
 import type {
-  Commande, Decision, SimulationResume, RapportImport, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
+  Commande, Decision, SimulationResume, SimulationClasse, RapportImport, Job, Jour, Proposal, Scenario, Score, Simulation, Suggestion,
 } from '../types/backend'
 import { api } from './api'
 
@@ -50,5 +50,6 @@ export const iaApi = {
 }
 
 export const classeApi = {
+  simulations: async () => (await api.get<SimulationClasse[]>('/simulations/class')).data,
   vue: async () => (await api.get<Record<string, number | null>>('/projections/class-overview')).data,
 }

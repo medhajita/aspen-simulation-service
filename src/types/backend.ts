@@ -89,3 +89,13 @@ export interface SimulationResume {
   currentDay: number
   createdAt: string
 }
+
+export interface SimulationClasse {
+  id: string
+  studentId: string
+  scenarioTitle: string
+  status: 'IN_PROGRESS' | 'FINISHED'
+  currentDay: number
+  score: { delai: number; budget: number; qualite: number; satisfaction: number; total: number } | null
+  createdAt: string
+}

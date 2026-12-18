@@ -1,0 +1,70 @@
+# Pile complète en conteneurs : front (nginx), backend, Security Service et Keycloak.
+# PostgreSQL (Neon) et MongoDB (Atlas) restent hébergés : leurs identifiants viennent de ../../.env.
+#
+#   Construire depuis les dépôts voisins (ASPEN, ASPEN-SECURITY, ASPEN-FRONT dans le même dossier) :
+#     docker compose --env-file ../../.env -f docker/stack/compose.yml up -d --build
+#   Ou tirer les images publiées sur ghcr.io (une fois la CI de chaque dépôt passée) :
+#     docker compose --env-file ../../.env -f docker/stack/compose.yml pull
+#
+# Variables attendues dans .env (jamais dans Git) : SPRING_DATASOURCE_URL/USERNAME/PASSWORD,
+# SPRING_MONGODB_URI, KEYCLOAK_ADMIN_PASSWORD, SECURITY_ANNUAIRE_SECRET (voir .env.example).
+# Facultatives : ASPEN_REGISTRY (défaut ghcr.io/medhajita), ASPEN_IA_MODE (défaut simulee),
+# OLLAMA_BASE_URL, PUBLIC_URL (défaut http://localhost:5173), KEYCLOAK_PUBLIC_URL (défaut http://localhost:8180).
+name: aspen
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?définir KEYCLOAK_ADMIN_PASSWORD dans .env}
+      KC_HTTP_PORT: 8180
+    ports:
+      - "8180:8180"
+    volumes:
+      - ../keycloak/aspen-realm.json:/opt/keycloak/data/import/aspen-realm.json:ro
+
+  security:
+    image: ${ASPEN_REGISTRY:-ghcr.io/medhajita}/aspen-security-service:latest
+    build: ../../../ASPEN-SECURITY
+    depends_on: [keycloak]
+    environment:
+      SECURITY_JWT_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/aspen
+      SECURITY_JWT_JWKS: http://keycloak:8180/realms/aspen/protocol/openid-connect/certs
+      SECURITY_ANNUAIRE_URL: http://keycloak:8180
+      SECURITY_ANNUAIRE_SECRET: ${SECURITY_ANNUAIRE_SECRET:-}
+    ports:
+      - "8190:8190"
+
+  backend:
+    image: ${ASPEN_REGISTRY:-ghcr.io/medhajita}/aspen-simulation-service:latest
+    build: ../..
+    depends_on: [security]
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?définir SPRING_DATASOURCE_URL dans .env}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?définir SPRING_DATASOURCE_USERNAME dans .env}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?définir SPRING_DATASOURCE_PASSWORD dans .env}
+      SPRING_MONGODB_URI: ${SPRING_MONGODB_URI:?définir SPRING_MONGODB_URI dans .env}
+      ASPEN_AUTORISATION_MODE: integration
+      ASPEN_JWT_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/aspen
+      ASPEN_JWT_JWKS: http://keycloak:8180/realms/aspen/protocol/openid-connect/certs
+      ASPEN_SECURITY_SERVICE_URL: http://security:8190
+      ASPEN_IA_MODE: ${ASPEN_IA_MODE:-simulee}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+
+  front:
+    image: ${ASPEN_REGISTRY:-ghcr.io/medhajita}/aspen-front:latest
+    build:
+      context: ../../../ASPEN-FRONT
+      args:
+        VITE_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
+    depends_on: [backend]
+    environment:
+      ASPEN_API_URL: http://backend:8080
+    ports:
+      - "5173:80"

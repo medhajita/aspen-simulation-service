@@ -1,0 +1,160 @@
+{
+  "metadonnees": {
+    "titre": "Lancer une boutique en ligne (facile)",
+    "objectif": "Mettre la boutique en ligne avec son catalogue avant la date de lancement",
+    "budget": 12000
+  },
+  "calendrier": {
+    "duree": 10
+  },
+  "taches": [
+    {
+      "id": "A",
+      "nom": "Cahier des charges",
+      "effort": 1,
+      "roleRequis": "CHEF",
+      "dependances": []
+    },
+    {
+      "id": "B",
+      "nom": "Maquettes",
+      "effort": 2,
+      "roleRequis": "DESIGNER",
+      "dependances": [
+        "A"
+      ]
+    },
+    {
+      "id": "C",
+      "nom": "Développement du site",
+      "effort": 3,
+      "roleRequis": "DEV",
+      "dependances": [
+        "B"
+      ]
+    },
+    {
+      "id": "D",
+      "nom": "Catalogue produits",
+      "effort": 2,
+      "roleRequis": "CHEF",
+      "dependances": [
+        "A"
+      ]
+    },
+    {
+      "id": "E",
+      "nom": "Tests et mise en ligne",
+      "effort": 1,
+      "roleRequis": "DEV",
+      "dependances": [
+        "C",
+        "D"
+      ]
+    }
+  ],
+  "personnes": [
+    {
+      "id": "sophie",
+      "nom": "Sophie",
+      "role": "CHEF",
+      "coutParJour": 280
+    },
+    {
+      "id": "karim",
+      "nom": "Karim",
+      "role": "DESIGNER",
+      "coutParJour": 300
+    },
+    {
+      "id": "nina",
+      "nom": "Nina",
+      "role": "DEV",
+      "coutParJour": 320
+    }
+  ],
+  "affectationsInitiales": [
+    {
+      "personneId": "sophie",
+      "tacheId": "A"
+    },
+    {
+      "personneId": "karim",
+      "tacheId": "B"
+    },
+    {
+      "personneId": "nina",
+      "tacheId": "C"
+    }
+  ],
+  "aleas": [
+    {
+      "id": "absence",
+      "type": "ABSENCE",
+      "probabilite": 10,
+      "valeur": 1
+    },
+    {
+      "id": "retard",
+      "type": "RETARD",
+      "probabilite": 5,
+      "valeur": 1
+    },
+    {
+      "id": "surcout",
+      "type": "SURCOUT",
+      "probabilite": 5,
+      "valeur": 300
+    }
+  ],
+  "modelesDecision": [
+    {
+      "type": "AFFECTER_PERSONNE",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "AJOUTER_RENFORT",
+      "cout": 700,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "DECALER_TACHE",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "REDUIRE_PERIMETRE",
+      "cout": 0,
+      "baisseQualite": 8,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "HEURES_SUPPLEMENTAIRES",
+      "cout": 120,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 0,
+      "disponibleAPartirDuJour": 1
+    },
+    {
+      "type": "DEMANDER_PROLONGATION",
+      "cout": 0,
+      "baisseQualite": 0,
+      "baisseSatisfaction": 8,
+      "disponibleAPartirDuJour": 1
+    }
+  ],
+  "notation": {
+    "delai": 40,
+    "budget": 25,
+    "qualite": 20,
+    "satisfaction": 15
+  }
+}

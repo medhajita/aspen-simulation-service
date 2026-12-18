@@ -17,6 +17,7 @@ export const scenarioApi = {
   importerPms: async (projectId: string) =>
     (await api.post<{ scenario: Scenario; rapport: RapportImport }>('/scenarios/import-pms', { projectId })).data,
   stats: async (id: string) => (await api.get<Record<string, number | null>>(`/projections/scenarios/${id}/stats`)).data,
+  supprimer: async (id: string) => { await api.delete(`/scenarios/${id}`) },
   archiver: async (id: string) => (await api.post<Scenario>(`/scenarios/${id}/archive`)).data,
 }
 

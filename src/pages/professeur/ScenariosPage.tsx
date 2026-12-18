@@ -24,6 +24,7 @@ export default function ScenariosPage() {
   const importer = useMutation({ mutationFn: () => scenarioApi.importer(JSON.parse(json)), onSuccess: () => { setJson(''); rafraichir() }, onError: echec })
   const importerPms = useMutation({ mutationFn: scenarioApi.importerPms, onSuccess: (r) => { setRapport(r.rapport); rafraichir() }, onError: echec })
   const publier = useMutation({ mutationFn: scenarioApi.publier, onSuccess: rafraichir, onError: echec })
+  const supprimer = useMutation({ mutationFn: scenarioApi.supprimer, onSuccess: rafraichir, onError: echec })
   const archiver = useMutation({ mutationFn: scenarioApi.archiver, onSuccess: rafraichir, onError: echec })
 
   return (
@@ -84,6 +85,10 @@ export default function ScenariosPage() {
                   {s.status !== 'ARCHIVE' && !s.latestVersion?.publishedAt && <button onClick={() => publier.mutate(s.id)} className={btnSecondaire}>Publier</button>}
                   {s.status !== 'ARCHIVE' && <Link to={`/professeur/scenarios/${s.id}/modifier`} className={btnSecondaire}>Modifier</Link>}
                   {s.status !== 'ARCHIVE' && <button onClick={() => archiver.mutate(s.id)} className={btnSecondaire}>Archiver</button>}
+                  <button
+                    onClick={() => { if (window.confirm(`Supprimer définitivement « ${s.title} » ? Impossible si des étudiants l'ont déjà joué (archive-le alors).`)) supprimer.mutate(s.id) }}
+                    className={`${btnSecondaire} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950`}
+                  >Supprimer</button>
                 </td>
               </tr>
             ))}

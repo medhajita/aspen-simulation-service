@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Plus, Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Confirmation from '../../components/Confirmation'
@@ -7,7 +7,7 @@ import Erreur from '../../components/Erreur'
 import { btnPrimaire, btnSecondaire, carte } from '../../components/ui'
 import { messageErreur } from '../../services/api'
 import { scenarioApi } from '../../services/backend'
-import type { RapportImport, Scenario } from '../../types/backend'
+import type { Scenario } from '../../types/backend'
 
 const COULEURS = { BROUILLON: 'bg-amber-100 text-amber-700', PUBLIE: 'bg-emerald-100 text-emerald-700', ARCHIVE: 'bg-slate-200 text-slate-600' }
 
@@ -15,15 +15,12 @@ export default function ScenariosPage() {
   const qc = useQueryClient()
   const [json, setJson] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
-  const [rapport, setRapport] = useState<RapportImport | null>(null)
 
   const liste = useQuery({ queryKey: ['scenarios'], queryFn: scenarioApi.lister })
-  const pms = useQuery({ queryKey: ['pms'], queryFn: scenarioApi.projetsPms })
   const rafraichir = () => { setErreur(null); qc.invalidateQueries({ queryKey: ['scenarios'] }) }
   const echec = (e: unknown) => setErreur(messageErreur(e))
 
   const importer = useMutation({ mutationFn: () => scenarioApi.importer(JSON.parse(json)), onSuccess: () => { setJson(''); rafraichir() }, onError: echec })
-  const importerPms = useMutation({ mutationFn: scenarioApi.importerPms, onSuccess: (r) => { setRapport(r.rapport); rafraichir() }, onError: echec })
   const publier = useMutation({ mutationFn: scenarioApi.publier, onSuccess: rafraichir, onError: echec })
   const [aSupprimer, setASupprimer] = useState<Scenario | null>(null)
   const supprimer = useMutation({ mutationFn: scenarioApi.supprimer, onSuccess: rafraichir, onError: echec })
@@ -41,34 +38,14 @@ export default function ScenariosPage() {
 
       <Erreur message={erreur} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* Import PMS masqué pour l'instant (API /pms/projects et /scenarios/import-pms conservées côté backend). */}
+      <div>
         <section className={`${carte} space-y-3`}>
           <h2 className="flex items-center gap-2 font-semibold"><Upload size={18} /> Importer un JSON</h2>
           <input type="file" accept=".json,application/json" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setJson(await f.text()) }} className="text-sm" />
           <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={4} placeholder="Ou colle le JSON du scénario ici"
             className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950" />
           <button disabled={!json.trim() || importer.isPending} onClick={() => { try { JSON.parse(json) } catch { setErreur('JSON invalide.'); return } importer.mutate() }} className={btnPrimaire}>Importer</button>
-        </section>
-        <section className={`${carte} space-y-3`}>
-          <h2 className="flex items-center gap-2 font-semibold"><Download size={18} /> Importer depuis le PMS</h2>
-          <p className="text-xs text-slate-500">Instantané figé. Un brouillon est créé : corrige les rôles, puis confirme les valeurs par défaut avant de publier.</p>
-          {pms.isError && <Erreur message={messageErreur(pms.error)} />}
-          <ul className="space-y-2">
-            {pms.data?.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-2 text-sm">
-                <span>{p.nom}</span>
-                <button onClick={() => importerPms.mutate(p.id)} disabled={importerPms.isPending} className={btnSecondaire}>Importer</button>
-              </li>
-            ))}
-          </ul>
-          {rapport && (
-            <div className="rounded-xl bg-amber-50 p-3 text-xs dark:bg-amber-950">
-              <p className="font-semibold">Rapport d'import</p>
-              {rapport.rejets.length > 0 && <p>Rejetés : {rapport.rejets.join(' ; ')}</p>}
-              {rapport.hypotheses.length > 0 && <p>Hypothèses à confirmer : {rapport.hypotheses.join(' ; ')}</p>}
-              {rapport.defauts.length > 0 && <p>Valeurs par défaut : {rapport.defauts.join(' ; ')}</p>}
-            </div>
-          )}
         </section>
       </div>
 

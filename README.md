@@ -22,3 +22,8 @@ Start the development server:
 ```bash
 npm run dev
 ```
+
+## Docker et CI
+
+- `docker build -t aspen-front .` construit l'image nginx. Adresses du navigateur au build : `--build-arg VITE_KEYCLOAK_URL=...`. Au démarrage, `ASPEN_API_URL` désigne le backend (relayé sous `/api`, défaut `http://backend:8080`).
+- GitHub Actions : `ci.yml` (lint, build, gitleaks, image) à chaque push et pull request ; `publish.yml` publie l'image sur ghcr.io à la fusion sur `main`, seulement si la CI est verte.

@@ -9,6 +9,7 @@ import fr.ece.simulation.shared.web.Idempotence;
 import fr.ece.simulation.simulation.dtos.request.DemarrerSimulationRequest;
 import fr.ece.simulation.simulation.dtos.response.JourResponse;
 import fr.ece.simulation.simulation.dtos.response.RejeuResponse;
+import fr.ece.simulation.simulation.dtos.response.SimulationClasseResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResumeResponse;
 import fr.ece.simulation.simulation.services.SimulationService;
@@ -70,6 +71,13 @@ public class SimulationController {
   @GetMapping
   public List<SimulationResumeResponse> lister() {
     return service.lister();
+  }
+
+  @Operation(summary = "Simulations de la classe avec le score de chaque étudiant (enseignant)")
+  @ExigePermission(Permission.CLASS_READ)
+  @GetMapping("/class")
+  public List<SimulationClasseResponse> listerClasse() {
+    return service.listerClasse();
   }
 
   @Operation(summary = "Lire une simulation et l'état du jour courant")

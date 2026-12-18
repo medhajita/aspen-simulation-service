@@ -144,6 +144,22 @@ class SimulationApiIT {
   }
 
   @Test
+  void classe_liste_les_simulations_de_la_classe_avec_le_score_des_terminees() throws Exception {
+    String id = demarrer(scenarioPublie(), 7);
+    Reponse r = appeler("GET", "/simulations/class", null);
+    assertThat(r.statut()).isEqualTo(200);
+    JsonNode moi = null;
+    for (JsonNode s : r.corps()) {
+      if (s.get("id").asString().equals(id)) {
+        moi = s;
+      }
+    }
+    assertThat(moi).isNotNull();
+    assertThat(moi.get("studentId").asString()).isNotBlank();
+    assertThat(moi.get("score").isNull()).isTrue();
+  }
+
+  @Test
   void avancer_jusqu_a_la_fin_puis_score_et_rejeu() throws Exception {
     String id = demarrer(scenarioPublie(), 42);
     assertThat(appeler("GET", "/simulations/" + id + "/score", null).statut()).isEqualTo(409);

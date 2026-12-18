@@ -6,6 +6,7 @@ import fr.ece.simulation.security.services.Utilisateur;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -27,6 +28,7 @@ class AutorisationSecurityService implements Autorisation {
 
   private final RestClient client;
 
+  @Autowired
   AutorisationSecurityService(SecuriteProperties config, RestClient.Builder builder) {
     SimpleClientHttpRequestFactory fabrique = new SimpleClientHttpRequestFactory();
     fabrique.setConnectTimeout(config.securityService().delaiConnexion());

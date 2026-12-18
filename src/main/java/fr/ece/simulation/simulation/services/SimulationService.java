@@ -15,6 +15,7 @@ import fr.ece.simulation.shared.outbox.Outbox;
 import fr.ece.simulation.simulation.dtos.request.DemarrerSimulationRequest;
 import fr.ece.simulation.simulation.dtos.response.JourResponse;
 import fr.ece.simulation.simulation.dtos.response.RejeuResponse;
+import fr.ece.simulation.simulation.dtos.response.SimulationClasseResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResponse;
 import fr.ece.simulation.simulation.dtos.response.SimulationResumeResponse;
 import fr.ece.simulation.simulation.entities.Simulation;
@@ -105,6 +106,30 @@ public class SimulationService {
               scenarios.lire(scenarioId).title(),
               s.status(),
               s.currentDay(),
+              s.createdAt());
+        })
+        .toList();
+  }
+
+  /** Simulations de toute la classe de l'utilisateur, avec le score des terminées. */
+  @Transactional(readOnly = true)
+  public List<SimulationClasseResponse> listerClasse() {
+    return simulations
+        .findByOrganizationIdOrderByCreatedAtDesc(utilisateur.organisationId())
+        .stream()
+        .map(s -> {
+          UUID scenarioId = scenarios.scenarioDeVersion(s.scenarioVersionId());
+          EtatSimulation.Score score =
+              s.status() == SimulationStatus.FINISHED
+                  ? etatDuJour(s.id(), s.currentDay()).score()
+                  : null;
+          return new SimulationClasseResponse(
+              s.id(),
+              s.studentId(),
+              scenarios.lire(scenarioId).title(),
+              s.status(),
+              s.currentDay(),
+              score,
               s.createdAt());
         })
         .toList();

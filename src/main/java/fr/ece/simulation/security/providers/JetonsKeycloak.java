@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -33,6 +34,7 @@ class JetonsKeycloak implements LecteurDeJeton {
 
   private final JwtDecoder decodeur;
 
+  @Autowired
   JetonsKeycloak(SecuriteProperties config) {
     this(decodeur(config.jwt()));
   }

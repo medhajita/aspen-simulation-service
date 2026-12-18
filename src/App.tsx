@@ -7,6 +7,7 @@ import SimulationPage from './pages/etudiant/SimulationPage'
 import TableauDeBordPage from './pages/etudiant/TableauDeBordPage'
 import LoginPage from './pages/LoginPage'
 import ClassePage from './pages/professeur/ClassePage'
+import AvancementPage from './pages/professeur/AvancementPage'
 import EtudiantsPage from './pages/professeur/EtudiantsPage'
 import DetailPage from './pages/professeur/DetailPage'
 import EditeurPage from './pages/professeur/EditeurPage'
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="scenarios/:id/modifier" element={<EditeurPage />} />
           <Route path="classe" element={<ClassePage />} />
           <Route path="etudiants" element={<EtudiantsPage />} />
+          <Route path="avancement" element={<AvancementPage />} />
         </Route>
       </Route>
 

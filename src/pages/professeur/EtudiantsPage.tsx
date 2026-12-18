@@ -1,57 +1,102 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import Erreur from '../../components/Erreur'
-import { carte } from '../../components/ui'
-import { useNomsEtudiants } from '../../hooks/useNomsEtudiants'
+import { btnPrimaire, btnSecondaire, carte, champ } from '../../components/ui'
 import { messageErreur } from '../../services/api'
 import { classeApi } from '../../services/backend'
 
-/** Tous les comptes étudiants de la classe, avec tentatives et scores (même sans simulation). */
+/** Classes du professeur, création de comptes étudiants et vue d'ensemble de leurs scores. */
 export default function EtudiantsPage() {
-  const { annuaire, nom } = useNomsEtudiants()
+  const qc = useQueryClient()
+  const classes = useQuery({ queryKey: ['classes'], queryFn: classeApi.classes })
+  const etudiants = useQuery({ queryKey: ['classe-etudiants'], queryFn: classeApi.etudiants, retry: false })
   const simulations = useQuery({ queryKey: ['classe-simulations'], queryFn: classeApi.simulations, refetchInterval: 10000 })
 
-  // Annuaire d'abord (ordre alphabétique), puis les comptes qui ont joué mais ne sont plus listés.
-  const ids = [...(annuaire.data ?? []).map((e) => e.id)]
-  for (const s of simulations.data ?? []) if (!ids.includes(s.studentId)) ids.push(s.studentId)
+  const [nouvelleClasse, setNouvelleClasse] = useState('')
+  const [form, setForm] = useState({ username: '', email: '', motDePasse: '', classe: '' })
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [succes, setSucces] = useState<string | null>(null)
 
-  const lignes = ids.map((id) => {
-    const sims = (simulations.data ?? []).filter((s) => s.studentId === id)
+  const ajouterClasse = useMutation({
+    mutationFn: () => classeApi.creerClasse(nouvelleClasse.trim()),
+    onSuccess: () => { setNouvelleClasse(''); setErreur(null); qc.invalidateQueries({ queryKey: ['classes'] }) },
+    onError: (e) => setErreur(messageErreur(e)),
+  })
+  const creer = useMutation({
+    mutationFn: () => classeApi.creerEtudiant({ ...form, classe: form.classe || classes.data?.[0] || '' }),
+    onSuccess: (e) => {
+      setSucces(`Compte « ${e.nom} » créé dans ${e.classe}. Il devra changer son mot de passe à la première connexion.`)
+      setErreur(null)
+      setForm({ ...form, username: '', email: '', motDePasse: '' })
+      qc.invalidateQueries({ queryKey: ['classe-etudiants'] })
+    },
+    onError: (e) => { setSucces(null); setErreur(messageErreur(e)) },
+  })
+
+  const lignes = (etudiants.data ?? []).map((e) => {
+    const sims = (simulations.data ?? []).filter((s) => s.studentId === e.id)
     const finies = sims.filter((s) => s.score)
     return {
-      id,
+      ...e,
       tentatives: sims.length,
       terminees: finies.length,
-      scenarios: new Set(sims.map((s) => s.scenarioTitle)).size,
       meilleur: finies.length ? Math.max(...finies.map((s) => s.score!.total)) : null,
       moyenne: finies.length ? Math.round(finies.reduce((t, s) => t + s.score!.total, 0) / finies.length) : null,
-      dernier: sims[0] ? (sims[0].status === 'FINISHED' ? 'Terminée' : `${sims[0].scenarioTitle} · jour ${sims[0].currentDay}`) : '—',
     }
   })
+  const pret = form.username.trim() && form.email.trim() && form.motDePasse.length >= 8 && (form.classe || classes.data?.length)
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Étudiants</h1>
-        <p className="mt-1 text-slate-500">Tous les comptes de ta classe, avec leurs tentatives et leurs scores.</p>
+        <p className="mt-1 text-slate-500">Crée tes classes, ajoute des comptes étudiants et suis leurs scores.</p>
       </div>
-      {annuaire.isError && <Erreur message={`Liste des comptes indisponible : ${messageErreur(annuaire.error)}`} />}
-      {simulations.isError && <Erreur message={messageErreur(simulations.error)} />}
+      <Erreur message={erreur} />
+      {succes && <p className="rounded-xl border border-emerald-400 p-3 text-sm">{succes}</p>}
+
+      <section className={`${carte} space-y-3`}>
+        <h2 className="font-semibold">Mes classes</h2>
+        <div className="flex flex-wrap gap-2">
+          {classes.data?.map((c) => <span key={c} className="rounded-full bg-indigo-100 px-3 py-1 text-sm text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">{c}</span>)}
+          {classes.data?.length === 0 && <p className="text-sm text-slate-500">Aucune classe : crée la première.</p>}
+        </div>
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (nouvelleClasse.trim()) ajouterClasse.mutate() }}>
+          <input className={`${champ} flex-1`} placeholder="Nom de la nouvelle classe" value={nouvelleClasse} onChange={(e) => setNouvelleClasse(e.target.value)} />
+          <button className={btnSecondaire} disabled={!nouvelleClasse.trim() || ajouterClasse.isPending}>Créer la classe</button>
+        </form>
+      </section>
+
+      <section className={`${carte} space-y-3`}>
+        <h2 className="font-semibold">Créer un étudiant</h2>
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (pret) creer.mutate() }}>
+          <input className={champ} placeholder="Nom d'utilisateur" autoComplete="off" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+          <input className={champ} type="email" placeholder="Email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <input className={champ} type="password" placeholder="Mot de passe temporaire (8 caractères min.)" autoComplete="new-password" value={form.motDePasse} onChange={(e) => setForm({ ...form, motDePasse: e.target.value })} />
+          <select className={champ} value={form.classe || classes.data?.[0] || ''} onChange={(e) => setForm({ ...form, classe: e.target.value })}>
+            {classes.data?.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <button className={`${btnPrimaire} sm:col-span-2`} disabled={!pret || creer.isPending}>Créer le compte</button>
+        </form>
+      </section>
+
       <section className={`${carte} overflow-x-auto`}>
+        <h2 className="mb-3 font-semibold">Étudiants de mes classes</h2>
+        {etudiants.isError && <Erreur message={messageErreur(etudiants.error)} />}
         <table className="w-full text-left text-sm">
           <thead className="text-slate-500">
-            <tr><th className="py-2">Étudiant</th><th>Scénarios joués</th><th>Tentatives</th><th>Terminées</th><th>Meilleur score</th><th>Score moyen</th><th>Dernière tentative</th></tr>
+            <tr><th className="py-2">Étudiant</th><th>Email</th><th>Classe</th><th>Tentatives</th><th>Terminées</th><th>Meilleur score</th><th>Score moyen</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {lignes.map((l) => (
               <tr key={l.id}>
-                <td className="py-2 font-medium" title={l.id}>{nom(l.id)}</td>
-                <td>{l.scenarios}</td><td>{l.tentatives}</td><td>{l.terminees}</td>
-                <td className="font-bold">{l.meilleur ?? '—'}</td><td>{l.moyenne ?? '—'}</td><td>{l.dernier}</td>
+                <td className="py-2 font-medium">{l.nom}</td><td>{l.email ?? '—'}</td><td>{l.classe ?? '—'}</td>
+                <td>{l.tentatives}</td><td>{l.terminees}</td><td className="font-bold">{l.meilleur ?? '—'}</td><td>{l.moyenne ?? '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {lignes.length === 0 && <p className="py-3 text-sm text-slate-500">Aucun étudiant.</p>}
+        {lignes.length === 0 && <p className="py-3 text-sm text-slate-500">Aucun étudiant dans tes classes.</p>}
       </section>
     </div>
   )

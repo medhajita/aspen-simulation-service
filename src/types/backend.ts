@@ -101,3 +101,10 @@ export interface SimulationClasse {
   score: { delai: number; budget: number; qualite: number; satisfaction: number; total: number } | null
   createdAt: string
 }
+
+export interface Etudiant {
+  id: string
+  nom: string
+  email: string | null
+  classe: string | null
+}

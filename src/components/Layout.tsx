@@ -12,6 +12,7 @@ const NAV = {
   professeur: [
     { to: '/professeur/scenarios', label: 'Scénarios', icon: FolderKanban },
     { to: '/professeur/classe', label: 'Ma classe', icon: Users },
+    { to: '/professeur/avancement', label: 'Avancement', icon: BarChart3 },
     { to: '/professeur/etudiants', label: 'Étudiants', icon: GraduationCap },
   ],
 }

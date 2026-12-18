@@ -28,3 +28,4 @@ logs/
 
 # Comptes de test Keycloak (mots de passe générés)
 docker/keycloak/utilisateurs-test.txt
+docker/keycloak/etudiants-ece.txt

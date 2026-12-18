@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -25,7 +26,7 @@ class AnnuaireKeycloak {
 
   record Membre(String id, String nom, String email, String classe) {}
 
-  private final RestClient http = RestClient.create();
+  private final RestClient http = RestClient.builder().requestFactory(fabrique()).build();
   private final String url;
   private final String realm;
   private final String client;
@@ -40,6 +41,14 @@ class AnnuaireKeycloak {
     this.realm = realm;
     this.client = client;
     this.secret = secret;
+  }
+
+  /** Délais courts, sans connexion gardée en réserve (une coupure de Keycloak ne la rend pas morte). */
+  private static SimpleClientHttpRequestFactory fabrique() {
+    SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
+    f.setConnectTimeout(3000);
+    f.setReadTimeout(8000);
+    return f;
   }
 
   boolean configure() {
